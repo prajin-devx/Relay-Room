@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { io } from 'socket.io-client';
 import {
   fetchAssets,
   fetchRooms,
@@ -8,6 +7,7 @@ import {
   setAuthToken,
   setUnauthorizedHandler,
 } from './services/api';
+import { createRelaySocket } from './services/socket';
 import {
   computeKeyFingerprint,
   deriveRoomKeyFromPassphrase,
@@ -122,10 +122,7 @@ export default function App() {
     const token = getAuthToken();
     if (!token) return;
 
-    const socket = io({
-      auth: { token },
-      transports: ['websocket', 'polling'],
-    });
+    const socket = createRelaySocket(token);
 
     socket.on('workspace:room-created', (room: RoomSummary) => {
       setRooms((prev) => (prev.some((r) => r.id === room.id) ? prev : [room, ...prev]));

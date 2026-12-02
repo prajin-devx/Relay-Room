@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import {
   ArrowLeft,
   Mic,
@@ -35,6 +35,7 @@ import {
   getAuthToken,
   uploadEncryptedAsset,
 } from '../services/api';
+import { createRelaySocket } from '../services/socket';
 import {
   computeSha256Hex,
   decryptBytes,
@@ -329,10 +330,7 @@ export function RoomWorkspace({
     const token = getAuthToken();
     if (!token) return;
 
-    const socket = io({
-      auth: { token },
-      transports: ['websocket', 'polling'],
-    });
+    const socket = createRelaySocket(token);
     socketRef.current = socket;
 
     const closePeer = (targetSocketId: string) => {

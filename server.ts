@@ -89,9 +89,20 @@ async function startServer(): Promise<void> {
   });
 
   const server = http.createServer(app);
+
+  // The frontend is hosted separately from this server in production, so the
+  // Socket.IO handshake (HTTP long-polling) needs an explicit allow-list.
+  // CLIENT_ORIGIN accepts a comma-separated list; without it we allow any
+  // origin, which keeps local development and single-service deployments easy.
+  const clientOrigins = (process.env.CLIENT_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   const io = new SocketIOServer(server, {
     cors: {
-      origin: false,
+      origin: clientOrigins.length > 0 ? clientOrigins : true,
+      methods: ['GET', 'POST'],
     },
     maxHttpBufferSize: 2 * 1024 * 1024,
   });
@@ -687,7 +698,11 @@ async function startServer(): Promise<void> {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
+  // SERVE_STATIC is kept separate from NODE_ENV so Railway can install dev
+  // dependencies during the build (Tailwind/Vite) while still serving dist at
+  // runtime. NODE_ENV=production remains supported for other deployments.
+  const isProd =
+    process.env.NODE_ENV === 'production' || process.env.SERVE_STATIC === '1';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
