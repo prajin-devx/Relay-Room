@@ -1,60 +1,171 @@
 # RelayRoom
 
-End-to-end encrypted collaboration workspace with WebRTC video, screen sharing,
-an encrypted whiteboard, E2EE chat, and an encrypted project asset vault.
+An end-to-end encrypted (E2EE) collaboration workspace built with **React**, **TypeScript**, **Express**, **Socket.IO**, and **WebRTC**. RelayRoom combines secure real-time chat, collaborative whiteboarding, peer-to-peer media, and an encrypted asset vault into one deployed collaboration product.
 
-## Live deployment
+**Live Demo:** [relayroom-five.vercel.app](https://relayroom-five.vercel.app)  
+**Backend API / Socket.IO:** [relayroom-production-265b06b3.up.railway.app](https://relayroom-production-265b06b3.up.railway.app)  
+**Repository:** [prajin-devx/Relay-Room](https://github.com/prajin-devx/Relay-Room)
 
-- **Frontend (Vercel):** https://relayroom-five.vercel.app
-- **Realtime API + Socket.IO (Railway):** https://relayroom-production-265b06b3.up.railway.app
+> **Demo accounts** (password: `DemoPass!2026`): `alex@relayroom.io`, `maya@relayroom.io`, `devon@relayroom.io`  
+> Seeded rooms: `ARCH-402`, `SEC-108` (passphrase: `relay-demo-key`)  
+> Quick autostart: append `?autostart=1` to the frontend URL.
 
-Demo accounts (password `DemoPass!2026`):
+## Highlights
 
-- `alex@relayroom.io`
-- `maya@relayroom.io`
-- `devon@relayroom.io`
+- **End-to-end encrypted chat** — messages are encrypted client-side with AES-256-GCM before being relayed/stored.
+- **Collaborative whiteboard** — real-time drawing, shapes, text, eraser, undo/redo, and remote cursors with encrypted op sync.
+- **WebRTC media collaboration** — peer-to-peer camera, microphone, and screen sharing with Socket.IO signaling and DTLS-SRTP transport.
+- **Encrypted asset vault** — client-side file encryption, SHA-256 integrity checks, encrypted blob storage, and room-key-gated previews/downloads.
+- **Room key security model** — 256-bit generated keys or passphrase-derived keys (PBKDF2-SHA256), fingerprint verification, and invite/share flows.
+- **Authenticated realtime** — signed session tokens, protected REST endpoints, authenticated Socket.IO handshake, presence, and rate-limited auth.
+- **Resilient UX** — session restore, tab-scoped room key persistence, reconnection-aware socket flow, and graceful media fallbacks.
 
-Seeded rooms `ARCH-402` and `SEC-108` unlock automatically with the demo
-passphrase `relay-demo-key`. Append `?autostart=1` to the frontend URL to sign in
-as Alex automatically.
+## Tech Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| Frontend | React 19, Vite 8, TypeScript, Tailwind CSS 4 | Responsive SPA, collaboration UI, stateful room experience |
+| Realtime | Socket.IO (client/server) | Authenticated room channels, signaling, chat/whiteboard/presence sync |
+| Media | WebRTC (mesh), DTLS-SRTP | Peer-to-peer audio/video/screen sharing |
+| Cryptography | WebCrypto (AES-256-GCM, PBKDF2-SHA256, SHA-256) | E2EE for chat, whiteboard ops, and files; integrity verification |
+| Backend | Node.js, Express 4, Socket.IO | REST API, auth, encrypted blob/metadata handling, realtime relay |
+| Deployment | Vercel + Railway | Static frontend + persistent realtime backend and volume storage |
 
 ## Architecture
 
-- The Vercel project builds the Vite frontend and proxies `/api/*` to Railway
-  through `vercel.json`.
-- Socket.IO connects directly to the Railway origin (`VITE_SOCKET_URL`) because
-  Vercel rewrites do not upgrade WebSocket connections.
-- Railway runs `server.ts` on Node 24 and serves the built `dist` directory.
-- User data, encrypted assets, chat, and whiteboard history persist in
-  `/app/.data` on a Railway volume. The store seeds demo users and rooms on the
-  first boot.
+```text
+Browser A / Browser B (React SPA on Vercel)
+        │
+        ├── REST /api/* ─────────────► Express API (Railway)
+        │                               ├── Auth / session tokens
+        │                               ├── Encrypted asset metadata + blobs
+        │                               └── Persistent .data volume
+        │
+        ├── Socket.IO (direct WSS) ───► Realtime relay (Railway)
+        │                               ├── E2EE chat envelopes
+        │                               ├── Whiteboard ops/cursors/presence
+        │                               └── WebRTC signaling (offer/answer/ICE)
+        │
+        └── WebRTC Peer Connection ───► P2P media (DTLS-SRTP)
+                                        ├── Camera/mic streams
+                                        └── Screen sharing
+```
 
-## Environment variables
+### Backend Process
 
-Frontend (Vercel, build time):
+1. **Authentication & sessions** — Express issues signed session tokens; REST routes and Socket.IO handshakes require valid auth.
+2. **Client-side encryption** — chat, whiteboard operations, and files are encrypted in the browser using AES-256-GCM before leaving the client.
+3. **Encrypted asset pipeline** — files are encrypted client-side, uploaded as encrypted blobs, integrity-checked with SHA-256, and decrypted only after room-key unlock in the browser.
+4. **Realtime relay** — Socket.IO relays encrypted envelopes, whiteboard ops, cursor/presence updates, and WebRTC signaling between room participants.
+5. **WebRTC signaling/fallback** — peers establish P2P media over WebRTC; when P2P is constrained, the app can use encrypted socket-based fallback paths for collaboration continuity.
+6. **Persistence** — Railway volume stores app data and encrypted asset blobs; demo users/rooms can be seeded on first boot.
 
-- `VITE_SOCKET_URL` — public Railway origin used for Socket.IO, for example
-  `https://relayroom-production-265b06b3.up.railway.app`.
+## Getting Started
 
-Server (Railway):
+### Prerequisites
 
-- `SESSION_SECRET` — random secret used to sign session tokens.
-- `CLIENT_ORIGIN` — comma-separated browser origins allowed by Socket.IO CORS.
-- `SERVE_STATIC` — set to `1` to serve the built `dist` directory.
-- `NIXPACKS_NODE_VERSION` — `24` so the TypeScript server runs natively.
-- `NPM_CONFIG_LEGACY_PEER_DEPS` — `true` for the Vite 8 / esbuild peer range.
+- **Node.js 20+** (recommended)
+- **npm**
 
-## Run locally
+### Installation
 
-1. Install dependencies: `npm install --legacy-peer-deps`
-2. Start the development server: `npm run dev`
-3. Open `http://localhost:3000`
+```bash
+git clone https://github.com/prajin-devx/Relay-Room.git
+cd Relay-Room
+npm install
+```
 
-In local development Socket.IO and the API use the same origin. Set
-`VITE_SOCKET_URL` only when the frontend is served from a different host.
+### Environment Variables
 
-## Build
+Copy `.env.example` and configure:
 
-`npm run build` outputs the static frontend to `dist`. With
-`SERVE_STATIC=1`, `npm start` serves the API, Socket.IO server, and built
-frontend from a single process.
+```bash
+cp .env.example .env
+```
+
+Key variables:
+
+```env
+# Optional AI key (only if using AI-assisted features)
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+
+# Public app URL
+APP_URL="MY_APP_URL"
+
+# Frontend: Railway Socket.IO origin for split frontend/backend deployments
+VITE_SOCKET_URL=""
+
+# Server: comma-separated browser origins allowed for Socket.IO
+CLIENT_ORIGIN=""
+
+# Serve production build from dist (set to 1 in production)
+SERVE_STATIC="0"
+
+# Secret used to sign session tokens (use a long random value in production)
+SESSION_SECRET=""
+```
+
+### Run Locally
+
+```bash
+# Development
+npm run dev
+
+# Type check
+npm run lint
+
+# Build frontend
+npm run build
+
+# Start server
+npm start
+```
+
+## Project Structure
+
+```text
+.
+├── src/
+│   ├── components/       # UI panels (chat, whiteboard, media, assets, etc.)
+│   ├── services/         # API/socket/room key services
+│   ├── utils/            # Crypto, whiteboard, helpers
+│   ├── types/            # Shared collaboration types
+│   ├── App.tsx           # Main app shell and room flow
+│   └── main.tsx          # Frontend entry
+├── server/               # Server-side helpers/modules
+├── server.ts             # Express + Socket.IO server
+├── vercel.json           # Vercel rewrites/build config
+├── .env.example
+└── package.json
+```
+
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Run development server (`tsx server.ts`) |
+| `npm run build` | Build the frontend with Vite |
+| `npm run start` | Start the server (`node server.ts`) |
+| `npm run preview` | Preview production frontend build |
+| `npm run lint` | Run TypeScript type checking |
+
+## Deployment
+
+- **Frontend:** [Vercel](https://vercel.com) — builds Vite frontend and proxies `/api/*` to Railway via `vercel.json`.
+- **Backend / Realtime:** [Railway](https://railway.app) — runs Express + Socket.IO; persistent data on a mounted volume.
+- **Split connection model:** REST goes through Vercel rewrite/proxy; Socket.IO connects directly to Railway using `VITE_SOCKET_URL`.
+
+## Security Notes
+
+- Sensitive collaboration content is encrypted client-side (E2EE model).
+- The server relays/stores encrypted payloads and metadata, not plaintext message/file/whiteboard content.
+- Use strong `SESSION_SECRET` and strict `CLIENT_ORIGIN` in production.
+
+## Author
+
+**Shanmuga Prajin R**  
+Internship Project — Task 3 (RelayRoom)
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
