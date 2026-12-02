@@ -127,6 +127,7 @@ export function RoomWorkspace({
   const [encryptedMessages, setEncryptedMessages] = useState<ChatMessageEnvelope[]>([]);
   const [decryptedMessages, setDecryptedMessages] = useState<DecryptedChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
+  const [chatError, setChatError] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
@@ -1002,12 +1003,26 @@ export function RoomWorkspace({
       return;
     }
 
-    setChatInput('');
-    const encryptedPayload = await encryptJson(roomKey, { text });
-    socketRef.current?.emit('chat:message', {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      encryptedPayload,
-    });
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      setChatError('Realtime connection is offline. Wait for reconnection and try again.');
+      return;
+    }
+
+    setChatError(null);
+    try {
+      const encryptedPayload = await encryptJson(roomKey, { text });
+      if (!socket.connected) {
+        throw new Error('Realtime connection dropped before the message was sent.');
+      }
+      socket.emit('chat:message', {
+        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        encryptedPayload,
+      });
+      setChatInput('');
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Failed to encrypt chat message.');
+    }
   }
 
   function renderCategoryIcon(category: AssetCategory) {
@@ -1594,7 +1609,10 @@ export function RoomWorkspace({
                     <input
                       type="text"
                       value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
+                      onChange={(e) => {
+                        setChatInput(e.target.value);
+                        if (chatError) setChatError(null);
+                      }}
                       placeholder={roomKey ? 'Send encrypted message...' : 'Unlock room key to message...'}
                       className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
@@ -1606,6 +1624,11 @@ export function RoomWorkspace({
                       <Send className="w-4 h-4" />
                     </button>
                   </form>
+                  {chatError && (
+                    <div role="alert" className="px-2.5 py-2 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">
+                      {chatError}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

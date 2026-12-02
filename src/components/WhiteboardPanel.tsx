@@ -27,6 +27,7 @@ import {
   addWhiteboardElement,
   clearWhiteboard,
   createInitialWhiteboardState,
+  diffWhiteboardElements,
   findHitElementId,
   redoWhiteboard,
   removeWhiteboardElement,
@@ -84,11 +85,32 @@ export function WhiteboardPanel({
   const [textInputValue, setTextInputValue] = useState('');
   const [undecryptableCount, setUndecryptableCount] = useState(0);
   const [savingSnapshot, setSavingSnapshot] = useState(false);
-  const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
+  const [snapshotNotice, setSnapshotNotice] = useState<{
+    text: string;
+    tone: 'success' | 'error';
+  } | null>(null);
+  const [, setCursorTick] = useState(0);
 
   const isDrawingRef = useRef(false);
   const draftRef = useRef<WhiteboardElement | null>(null);
   const lastCursorEmitRef = useRef(0);
+  const snapshotNoticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (snapshotNoticeTimerRef.current !== null) {
+        window.clearTimeout(snapshotNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Remote cursors expire after four seconds; tick once per second so stale
+  // labels disappear even if no further cursor events arrive.
+  useEffect(() => {
+    if (remoteCursors.length === 0) return;
+    const timer = window.setInterval(() => setCursorTick((tick) => tick + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [remoteCursors.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -314,17 +336,51 @@ export function WhiteboardPanel({
     };
   }
 
+  function createOpId(prefix: string): string {
+    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function showSnapshotNotice(text: string, tone: 'success' | 'error') {
+    if (snapshotNoticeTimerRef.current !== null) {
+      window.clearTimeout(snapshotNoticeTimerRef.current);
+    }
+    setSnapshotNotice({ text, tone });
+    snapshotNoticeTimerRef.current = window.setTimeout(
+      () => setSnapshotNotice(null),
+      tone === 'error' ? 6000 : 3000
+    );
+  }
+
   async function broadcastElementAdd(element: WhiteboardElement) {
     if (!roomKey) return;
     const encryptedPayload = await encryptJson(roomKey, element);
     onEmitOp({
-      id: element.id,
+      // Op IDs must stay unique even when the same element is re-added after
+      // undo/redo, because the server de-duplicates persisted ops by op ID.
+      id: createOpId('wb-op'),
       opType: 'add',
       authorId: userId,
       authorName: userName,
       timestamp: Date.now(),
       encryptedPayload,
     });
+  }
+
+  function broadcastBoardDiff(nextElements: WhiteboardElement[]) {
+    const { added, removedIds } = diffWhiteboardElements(boardState.elements, nextElements);
+    for (const elementId of removedIds) {
+      onEmitOp({
+        id: createOpId('wb-rem'),
+        opType: 'remove',
+        targetId: elementId,
+        authorId: userId,
+        authorName: userName,
+        timestamp: Date.now(),
+      });
+    }
+    for (const element of added) {
+      void broadcastElementAdd(element);
+    }
   }
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -346,7 +402,7 @@ export function WhiteboardPanel({
       if (hitId) {
         setBoardState((prev) => removeWhiteboardElement(prev, hitId));
         onEmitOp({
-          id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          id: createOpId('wb-rem'),
           opType: 'remove',
           targetId: hitId,
           authorId: userId,
@@ -448,48 +504,21 @@ export function WhiteboardPanel({
   function handleUndo() {
     if (boardState.undoStack.length === 0) return;
     const prevElements = boardState.undoStack[boardState.undoStack.length - 1];
-    const currentIds = new Set(boardState.elements.map((e) => e.id));
-    const prevIds = new Set(prevElements.map((e) => e.id));
-
-    for (const el of boardState.elements) {
-      if (!prevIds.has(el.id)) {
-        onEmitOp({
-          id: `undo-rem-${Date.now()}-${el.id}`,
-          opType: 'remove',
-          targetId: el.id,
-          authorId: userId,
-          authorName: userName,
-          timestamp: Date.now(),
-        });
-      }
-    }
-    for (const el of prevElements) {
-      if (!currentIds.has(el.id)) {
-        void broadcastElementAdd(el);
-      }
-    }
-
+    broadcastBoardDiff(prevElements);
     setBoardState((prev) => undoWhiteboard(prev));
   }
 
   function handleRedo() {
     if (boardState.redoStack.length === 0) return;
     const nextElements = boardState.redoStack[boardState.redoStack.length - 1];
-    const currentIds = new Set(boardState.elements.map((e) => e.id));
-
-    for (const el of nextElements) {
-      if (!currentIds.has(el.id)) {
-        void broadcastElementAdd(el);
-      }
-    }
-
+    broadcastBoardDiff(nextElements);
     setBoardState((prev) => redoWhiteboard(prev));
   }
 
   function handleClear() {
     setBoardState((prev) => clearWhiteboard(prev));
     onEmitOp({
-      id: `clr-${Date.now()}`,
+      id: createOpId('wb-clr'),
       opType: 'clear',
       authorId: userId,
       authorName: userName,
@@ -520,10 +549,12 @@ export function WhiteboardPanel({
       if (!blob) throw new Error('Unable to capture whiteboard image.');
       const bytes = new Uint8Array(await blob.arrayBuffer());
       await onSaveSnapshotToVault(bytes);
-      setSnapshotNotice('Saved encrypted snapshot to room files');
-      setTimeout(() => setSnapshotNotice(null), 3000);
+      showSnapshotNotice('Saved encrypted snapshot to room files', 'success');
     } catch (err) {
-      setSnapshotNotice(err instanceof Error ? err.message : 'Failed to save snapshot.');
+      showSnapshotNotice(
+        err instanceof Error ? err.message : 'Failed to save whiteboard snapshot.',
+        'error'
+      );
     } finally {
       setSavingSnapshot(false);
     }
@@ -748,7 +779,16 @@ export function WhiteboardPanel({
         <span className="tabular-nums">{boardState.elements.length} objects on board</span>
         <span>
           {snapshotNotice ? (
-            <span className="text-emerald-700 font-medium">{snapshotNotice}</span>
+            <span
+              role={snapshotNotice.tone === 'error' ? 'alert' : 'status'}
+              className={
+                snapshotNotice.tone === 'error'
+                  ? 'text-red-600 font-medium'
+                  : 'text-emerald-700 font-medium'
+              }
+            >
+              {snapshotNotice.text}
+            </span>
           ) : roomKey ? (
             'AES-256-GCM encrypted sync'
           ) : (

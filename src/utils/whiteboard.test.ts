@@ -7,6 +7,7 @@ import {
   clearWhiteboard,
   undoWhiteboard,
   redoWhiteboard,
+  diffWhiteboardElements,
   findHitElementId,
   simplifyStrokePoints,
 } from './whiteboard';
@@ -87,6 +88,34 @@ test('hit-testing detects strokes, rectangles, and text elements accurately', ()
   assert.equal(findHitElementId(elements, { x: 350, y: 150 }), 'rect-1');
   assert.equal(findHitElementId(elements, { x: 530, y: 140 }), 'text-1');
   assert.equal(findHitElementId(elements, { x: 10, y: 400 }), null);
+});
+
+test('redo after undoing clear broadcasts the removal of every re-added element', () => {
+  const all = [
+    { ...makeElement('el-1') },
+    { ...makeElement('el-2', { id: 'el-2', tool: 'rect' }) },
+  ];
+  const cleared: WhiteboardElement[] = [];
+
+  const diffAfterUndo = diffWhiteboardElements(cleared, all);
+  assert.deepEqual(diffAfterUndo.removedIds, []);
+  assert.equal(diffAfterUndo.added.length, 2);
+
+  const diffAfterRedo = diffWhiteboardElements(all, cleared);
+  assert.deepEqual(diffAfterRedo.removedIds.sort(), ['el-1', 'el-2']);
+  assert.deepEqual(diffAfterRedo.added, []);
+});
+
+test('diffWhiteboardElements detects both additions and removals for undo/redo', () => {
+  const current = [
+    { ...makeElement('el-1') },
+    { ...makeElement('el-2', { id: 'el-2', tool: 'rect' }) },
+  ];
+  const next = [{ ...makeElement('el-1') }];
+
+  const diff = diffWhiteboardElements(current, next);
+  assert.deepEqual(diff.removedIds, ['el-2']);
+  assert.deepEqual(diff.added, []);
 });
 
 test('simplifyStrokePoints preserves endpoints while removing redundant micro-steps', () => {

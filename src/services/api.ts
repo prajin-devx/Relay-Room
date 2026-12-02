@@ -1,14 +1,46 @@
 import type { EncryptedAssetRecord, RoomSummary, UserProfile } from '../types/collaboration';
 
-let inMemoryAuthToken: string | null = null;
+const AUTH_TOKEN_STORAGE_KEY = 'relayroom.session-token';
+
+function getSessionStorage(): Storage | null {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredAuthToken(): string | null {
+  const storage = getSessionStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+let inMemoryAuthToken: string | null = readStoredAuthToken();
 let unauthorizedHandler: (() => void) | null = null;
 
 export function setAuthToken(token: string | null): void {
   inMemoryAuthToken = token;
+  const storage = getSessionStorage();
+  if (!storage) return;
+  try {
+    if (token) {
+      storage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      storage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Storage can be unavailable in private/locked-down contexts.
+  }
 }
 
 export function getAuthToken(): string | null {
-  return inMemoryAuthToken;
+  return inMemoryAuthToken ?? readStoredAuthToken();
 }
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
@@ -20,8 +52,9 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
   if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }
-  if (inMemoryAuthToken) {
-    headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
+  const authToken = getAuthToken();
+  if (authToken) {
+    headers.set('Authorization', `Bearer ${authToken}`);
   }
 
   const res = await fetch(url, {
@@ -30,8 +63,8 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
   });
 
   if (!res.ok) {
-    if (res.status === 401 && inMemoryAuthToken && !url.startsWith('/api/auth/login') && !url.startsWith('/api/auth/register')) {
-      inMemoryAuthToken = null;
+    if (res.status === 401 && authToken && !url.startsWith('/api/auth/login') && !url.startsWith('/api/auth/register')) {
+      setAuthToken(null);
       unauthorizedHandler?.();
     }
     let message = `Request failed (${res.status})`;
@@ -151,12 +184,24 @@ export async function uploadEncryptedAsset(
 
 export async function downloadEncryptedBlob(assetId: string): Promise<Uint8Array> {
   const headers = new Headers();
-  if (inMemoryAuthToken) {
-    headers.set('Authorization', `Bearer ${inMemoryAuthToken}`);
+  const authToken = getAuthToken();
+  if (authToken) {
+    headers.set('Authorization', `Bearer ${authToken}`);
   }
   const res = await fetch(`/api/assets/${encodeURIComponent(assetId)}/blob`, { headers });
   if (!res.ok) {
-    throw new Error('Failed to fetch encrypted asset payload.');
+    if (res.status === 401 && authToken) {
+      setAuthToken(null);
+      unauthorizedHandler?.();
+    }
+    let message = 'Failed to fetch encrypted asset payload.';
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body?.error) message = body.error;
+    } catch {
+      // ignore non-json error
+    }
+    throw new Error(message);
   }
   const buffer = await res.arrayBuffer();
   return new Uint8Array(buffer);

@@ -67,6 +67,30 @@ export function redoWhiteboard(state: WhiteboardState): WhiteboardState {
   };
 }
 
+export interface WhiteboardElementDiff {
+  added: WhiteboardElement[];
+  removedIds: string[];
+}
+
+/**
+ * Computes the operations needed to turn the current board into the target
+ * board. Undo/redo can both add and remove elements, so broadcasts must cover
+ * both directions.
+ */
+export function diffWhiteboardElements(
+  current: readonly WhiteboardElement[],
+  next: readonly WhiteboardElement[]
+): WhiteboardElementDiff {
+  const currentIds = new Set(current.map((element) => element.id));
+  const nextIds = new Set(next.map((element) => element.id));
+  return {
+    added: next.filter((element) => !currentIds.has(element.id)),
+    removedIds: current
+      .filter((element) => !nextIds.has(element.id))
+      .map((element) => element.id),
+  };
+}
+
 export function distanceBetweenPoints(a: Point, b: Point): number {
   const dx = a.x - b.x;
   const dy = a.y - b.y;

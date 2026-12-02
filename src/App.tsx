@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchAssets,
+  fetchCurrentUser,
   fetchRooms,
   getAuthToken,
   loginUser,
@@ -8,6 +9,11 @@ import {
   setUnauthorizedHandler,
 } from './services/api';
 import { createRelaySocket } from './services/socket';
+import {
+  clearStoredRoomKeys,
+  persistRoomKey,
+  restoreRoomKeyEntry,
+} from './services/roomKeyStore';
 import {
   computeKeyFingerprint,
   deriveRoomKeyFromPassphrase,
@@ -29,6 +35,7 @@ interface UnlockedKeyEntry {
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [restoringSession, setRestoringSession] = useState(() => Boolean(getAuthToken()));
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [assets, setAssets] = useState<EncryptedAssetRecord[]>([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -40,6 +47,7 @@ export default function App() {
   const [showCreateRoom, setShowCreateRoom] = useState(false);
   const [keyVaultRoom, setKeyVaultRoom] = useState<RoomSummary | null>(null);
   const [previewAsset, setPreviewAsset] = useState<EncryptedAssetRecord | null>(null);
+  const autostartAttemptedRef = useRef(false);
 
   const loadWorkspaceData = useCallback(async () => {
     setLoadingData(true);
@@ -48,6 +56,17 @@ export default function App() {
       const [fetchedRooms, fetchedAssets] = await Promise.all([fetchRooms(), fetchAssets()]);
       setRooms(fetchedRooms);
       setAssets(fetchedAssets);
+
+      // Restore keys unlocked earlier in this browser tab so a refresh does not
+      // relock generated-key or passphrase rooms.
+      for (const room of fetchedRooms) {
+        const restored = await restoreRoomKeyEntry(room.id, room.keyFingerprintHint);
+        if (restored) {
+          setUnlockedKeys((prev) =>
+            prev[room.id] ? prev : { ...prev, [room.id]: restored }
+          );
+        }
+      }
 
       const hashMatch = window.location.hash.match(/key=([^&]+)/);
       const urlParams = new URLSearchParams(window.location.search);
@@ -65,6 +84,7 @@ export default function App() {
                 ...prev,
                 [matched.id]: { key: imported, fingerprint: fp, rawKey: inviteKeyStr },
               }));
+              void persistRoomKey(matched.id, imported, fp, inviteKeyStr);
             }
           } catch {
             // Ignore malformed invite fragment
@@ -102,15 +122,48 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && !user) {
-      void loginUser('alex@relayroom.io', 'DemoPass!2026')
-        .then(({ user: demoUser }) => setUser(demoUser))
-        .catch(() => {
-          // Fallback to normal AuthScreen
-        });
+    if (!getAuthToken()) {
+      setRestoringSession(false);
+      return;
     }
-  }, [user]);
+
+    let cancelled = false;
+    void fetchCurrentUser()
+      .then((restoredUser) => {
+        if (!cancelled) setUser(restoredUser);
+      })
+      .catch(() => {
+        if (!cancelled) setAuthToken(null);
+      })
+      .finally(() => {
+        if (!cancelled) setRestoringSession(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (restoringSession || user || autostartAttemptedRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') !== '1') return;
+
+    autostartAttemptedRef.current = true;
+    void loginUser('alex@relayroom.io', 'DemoPass!2026')
+      .then(({ user: demoUser }) => {
+        setUser(demoUser);
+
+        // Consume the autostart flag so signing out does not immediately sign
+        // the demo account back in on the next reload.
+        const url = new URL(window.location.href);
+        url.searchParams.delete('autostart');
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      })
+      .catch(() => {
+        // Fallback to normal AuthScreen
+      });
+  }, [user, restoringSession]);
 
   useEffect(() => {
     if (!user) return;
@@ -157,6 +210,7 @@ export default function App() {
 
   const handleSignOut = useCallback(() => {
     setAuthToken(null);
+    clearStoredRoomKeys();
     setUser(null);
     setActiveRoom(null);
     setRooms([]);
@@ -174,6 +228,7 @@ export default function App() {
       ...prev,
       [roomId]: { key, fingerprint, rawKey },
     }));
+    void persistRoomKey(roomId, key, fingerprint, rawKey);
   }
 
   const roomsWithCounts = useMemo(
@@ -186,6 +241,17 @@ export default function App() {
   );
 
   if (!user) {
+    if (restoringSession) {
+      return (
+        <div
+          role="status"
+          className="min-h-screen flex flex-col items-center justify-center gap-3 bg-slate-950 text-slate-300"
+        >
+          <div className="w-6 h-6 rounded-full border-2 border-slate-700 border-t-indigo-400 animate-spin" />
+          <span className="text-sm">Restoring secure session...</span>
+        </div>
+      );
+    }
     return <AuthScreen onAuthenticated={(authenticatedUser) => setUser(authenticatedUser)} />;
   }
 
@@ -235,15 +301,17 @@ export default function App() {
         <CreateRoomModal
           onClose={() => setShowCreateRoom(false)}
           onCreated={(room, key, secretMaterial) => {
+            const rawInviteKey = room.keyMode === 'generated' ? secretMaterial : undefined;
             setRooms((prev) => (prev.some((r) => r.id === room.id) ? prev : [room, ...prev]));
             setUnlockedKeys((prev) => ({
               ...prev,
               [room.id]: {
                 key,
                 fingerprint: room.keyFingerprintHint,
-                rawKey: room.keyMode === 'generated' ? secretMaterial : undefined,
+                rawKey: rawInviteKey,
               },
             }));
+            void persistRoomKey(room.id, key, room.keyFingerprintHint, rawInviteKey);
             setShowCreateRoom(false);
             setActiveRoom(room);
           }}
