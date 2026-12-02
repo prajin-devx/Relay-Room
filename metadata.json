@@ -1,0 +1,6 @@
+{
+  "name": "RelayRoom",
+  "description": "End-to-end encrypted video conferencing, real-time collaborative whiteboard, screen sharing, and project asset management.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
