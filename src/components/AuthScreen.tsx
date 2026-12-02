@@ -147,7 +147,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               {mode === 'register' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="auth-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    <label
+                      htmlFor="auth-name"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
                       Full Name
                     </label>
                     <input
@@ -162,7 +165,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                     />
                   </div>
                   <div>
-                    <label htmlFor="auth-role" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    <label
+                      htmlFor="auth-role"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
                       Role
                     </label>
                     <input
@@ -178,7 +184,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               )}
 
               <div>
-                <label htmlFor="auth-email" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="auth-email"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
                   Work Email
                 </label>
                 <input
@@ -193,7 +202,10 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </div>
 
               <div>
-                <label htmlFor="auth-password" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="auth-password"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
                   Password
                 </label>
                 <div className="relative">

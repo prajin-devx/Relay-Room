@@ -76,7 +76,10 @@ export async function importRoomKeyFromBase64Url(keyBase64Url: string): Promise<
   ]);
 }
 
-export async function deriveRoomKeyFromPassphrase(passphrase: string, saltHex: string): Promise<CryptoKey> {
+export async function deriveRoomKeyFromPassphrase(
+  passphrase: string,
+  saltHex: string,
+): Promise<CryptoKey> {
   if (!passphrase || passphrase.length < 4) {
     throw new Error('Passphrase must be at least 4 characters.');
   }
@@ -96,7 +99,7 @@ export async function deriveRoomKeyFromPassphrase(passphrase: string, saltHex: s
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
     true,
-    ['encrypt', 'decrypt']
+    ['encrypt', 'decrypt'],
   );
 }
 
@@ -112,7 +115,10 @@ export async function computeKeyFingerprint(key: CryptoKey): Promise<string> {
 }
 
 export async function computeSha256Hex(data: Uint8Array): Promise<string> {
-  const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+  const buffer = data.buffer.slice(
+    data.byteOffset,
+    data.byteOffset + data.byteLength,
+  ) as ArrayBuffer;
   const digest = await getSubtle().digest('SHA-256', buffer);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -121,13 +127,13 @@ export async function computeSha256Hex(data: Uint8Array): Promise<string> {
 
 export async function encryptBytes(
   key: CryptoKey,
-  plaintext: Uint8Array
+  plaintext: Uint8Array,
 ): Promise<{ ivBase64: string; ciphertext: Uint8Array }> {
   const iv = new Uint8Array(12);
   globalThis.crypto.getRandomValues(iv);
   const plainBuf = plaintext.buffer.slice(
     plaintext.byteOffset,
-    plaintext.byteOffset + plaintext.byteLength
+    plaintext.byteOffset + plaintext.byteLength,
   ) as ArrayBuffer;
   const encrypted = await getSubtle().encrypt({ name: 'AES-GCM', iv }, key, plainBuf);
   return {
@@ -139,18 +145,18 @@ export async function encryptBytes(
 export async function decryptBytes(
   key: CryptoKey,
   ivBase64: string,
-  ciphertext: Uint8Array
+  ciphertext: Uint8Array,
 ): Promise<Uint8Array> {
   const iv = base64ToBytes(ivBase64);
   const ivBuf = iv.buffer.slice(iv.byteOffset, iv.byteOffset + iv.byteLength) as ArrayBuffer;
   const cipherBuf = ciphertext.buffer.slice(
     ciphertext.byteOffset,
-    ciphertext.byteOffset + ciphertext.byteLength
+    ciphertext.byteOffset + ciphertext.byteLength,
   ) as ArrayBuffer;
   const decrypted = await getSubtle().decrypt(
     { name: 'AES-GCM', iv: new Uint8Array(ivBuf) },
     key,
-    cipherBuf
+    cipherBuf,
   );
   return new Uint8Array(decrypted);
 }

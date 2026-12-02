@@ -110,7 +110,7 @@ async function startServer(): Promise<void> {
   const enforceAuthRateLimit = (
     req: express.Request,
     res: express.Response,
-    next: express.NextFunction
+    next: express.NextFunction,
   ) => {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
     const decision = authRateLimiter.check(clientIp);
@@ -359,7 +359,7 @@ async function startServer(): Promise<void> {
     const safeFileName = path.basename(fileName.trim());
     const resolvedMime = resolveMimeType(
       typeof mimeType === 'string' ? mimeType : '',
-      safeFileName
+      safeFileName,
     );
 
     const asset = saveEncryptedAsset(
@@ -380,7 +380,7 @@ async function startServer(): Promise<void> {
         uploadedByName: authUser.name,
         category: categorizeMimeType(resolvedMime, safeFileName),
       },
-      ciphertextBytes
+      ciphertextBytes,
     );
 
     io.to(room.id).emit('asset:added', asset);
@@ -433,9 +433,7 @@ async function startServer(): Promise<void> {
   // --- SOCKET.IO REAL-TIME SIGNALING & COLLABORATION ---
   io.use((socket, next) => {
     const token =
-      typeof socket.handshake.auth?.token === 'string'
-        ? socket.handshake.auth.token
-        : null;
+      typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : null;
     if (!token) {
       next(new Error('Unauthorized socket connection'));
       return;
@@ -535,7 +533,7 @@ async function startServer(): Promise<void> {
           roomId,
           activeParticipants: roster.size,
         });
-      }
+      },
     );
 
     socket.on('room:leave', () => {
@@ -557,7 +555,8 @@ async function startServer(): Promise<void> {
 
         if (typeof state.audioEnabled === 'boolean') participant.audioEnabled = state.audioEnabled;
         if (typeof state.videoEnabled === 'boolean') participant.videoEnabled = state.videoEnabled;
-        if (typeof state.screenSharing === 'boolean') participant.screenSharing = state.screenSharing;
+        if (typeof state.screenSharing === 'boolean')
+          participant.screenSharing = state.screenSharing;
         if (state.screenStreamId === null || typeof state.screenStreamId === 'string') {
           participant.screenStreamId = state.screenStreamId;
         }
@@ -569,14 +568,24 @@ async function startServer(): Promise<void> {
           screenSharing: participant.screenSharing,
           screenStreamId: participant.screenStreamId ?? null,
         });
-      }
+      },
     );
 
     // Ephemeral E2EE Screen Relay Fallback (used only when WebRTC P2P ICE is not connected)
     socket.on(
       'screen:frame',
-      (payload: { iv?: string; ciphertext?: Buffer | Uint8Array; width?: number; height?: number }) => {
-        if (!currentRoomId || typeof payload?.iv !== 'string' || payload.iv.length < 8 || payload.iv.length > 64) {
+      (payload: {
+        iv?: string;
+        ciphertext?: Buffer | Uint8Array;
+        width?: number;
+        height?: number;
+      }) => {
+        if (
+          !currentRoomId ||
+          typeof payload?.iv !== 'string' ||
+          payload.iv.length < 8 ||
+          payload.iv.length > 64
+        ) {
           return;
         }
         const byteLen = getBufferByteLength(payload.ciphertext);
@@ -591,7 +600,7 @@ async function startServer(): Promise<void> {
           width: typeof payload.width === 'number' ? payload.width : undefined,
           height: typeof payload.height === 'number' ? payload.height : undefined,
         });
-      }
+      },
     );
 
     // WebRTC Mesh Signaling
@@ -656,7 +665,10 @@ async function startServer(): Promise<void> {
         socketId: socket.id,
         userId: authPayload.sub,
         name: userRecord?.name || authPayload.name,
-        color: typeof pos.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(pos.color) ? pos.color : '#4f46e5',
+        color:
+          typeof pos.color === 'string' && /^#[0-9a-f]{3,8}$/i.test(pos.color)
+            ? pos.color
+            : '#4f46e5',
         x: pos.x,
         y: pos.y,
         updatedAt: Date.now(),
@@ -685,7 +697,7 @@ async function startServer(): Promise<void> {
         };
         appendChatMessage(currentRoomId, msg);
         io.to(currentRoomId).emit('chat:message', msg);
-      }
+      },
     );
 
     socket.on('disconnect', () => {
@@ -701,8 +713,7 @@ async function startServer(): Promise<void> {
   // SERVE_STATIC is kept separate from NODE_ENV so Railway can install dev
   // dependencies during the build (Tailwind/Vite) while still serving dist at
   // runtime. NODE_ENV=production remains supported for other deployments.
-  const isProd =
-    process.env.NODE_ENV === 'production' || process.env.SERVE_STATIC === '1';
+  const isProd = process.env.NODE_ENV === 'production' || process.env.SERVE_STATIC === '1';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -723,7 +734,7 @@ async function startServer(): Promise<void> {
             res.setHeader('Cache-Control', 'no-cache');
           }
         },
-      })
+      }),
     );
     app.get('*', (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
@@ -737,7 +748,7 @@ async function startServer(): Promise<void> {
       err: { status?: number; type?: string },
       _req: express.Request,
       res: express.Response,
-      _next: express.NextFunction
+      _next: express.NextFunction,
     ) => {
       if (err?.type === 'entity.too.large' || err?.status === 413) {
         res.status(413).json({ error: 'Payload exceeds maximum allowed upload size.' });
@@ -748,11 +759,13 @@ async function startServer(): Promise<void> {
         return;
       }
       res.status(500).json({ error: 'Internal server error.' });
-    }
+    },
   );
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`RelayRoom server listening on http://0.0.0.0:${PORT} (${isProd ? 'production' : 'development'})`);
+    console.log(
+      `RelayRoom server listening on http://0.0.0.0:${PORT} (${isProd ? 'production' : 'development'})`,
+    );
   });
 
   const shutdown = (signal: string) => {

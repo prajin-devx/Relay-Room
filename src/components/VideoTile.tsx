@@ -114,7 +114,7 @@ export function VideoTile({
 
   const hasScreenAudioTrack = Boolean(stream && stream.getAudioTracks().length > 0);
   const showFallbackImage = Boolean(
-    screenSharing && fallbackFrameUrl && (!hasLiveVideoTrack || !hasDecodedFrame)
+    screenSharing && fallbackFrameUrl && (!hasLiveVideoTrack || !hasDecodedFrame),
   );
   const showVideoElement = hasLiveVideoTrack && !showFallbackImage;
 
@@ -133,8 +133,8 @@ export function VideoTile({
             ? 'aspect-video max-h-[640px] w-full'
             : 'aspect-video max-h-[440px] w-full'
           : compact
-          ? 'aspect-video min-h-[132px]'
-          : 'aspect-video min-h-[200px]'
+            ? 'aspect-video min-h-[132px]'
+            : 'aspect-video min-h-[200px]'
       }`}
     >
       <video
@@ -229,7 +229,11 @@ export function VideoTile({
               aria-label={isExpanded ? 'Restore split screen size' : 'Expand shared screen'}
               className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer"
             >
-              {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              {isExpanded ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
             </button>
           )}
 

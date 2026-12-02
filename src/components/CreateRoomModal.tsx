@@ -71,7 +71,10 @@ export function CreateRoomModal({ onClose, onCreated }: CreateRoomModalProps) {
     >
       <div className="w-full max-w-lg bg-white border border-slate-200 rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 id="create-room-title" className="font-display text-base font-semibold text-slate-900">
+          <h2
+            id="create-room-title"
+            className="font-display text-base font-semibold text-slate-900"
+          >
             Create Encrypted Room
           </h2>
           <button
@@ -86,14 +89,20 @@ export function CreateRoomModal({ onClose, onCreated }: CreateRoomModalProps) {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && (
-            <div role="alert" className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            <div
+              role="alert"
+              className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"
+            >
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label htmlFor="room-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label
+                htmlFor="room-name"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
+              >
                 Room Name
               </label>
               <input
@@ -108,7 +117,10 @@ export function CreateRoomModal({ onClose, onCreated }: CreateRoomModalProps) {
               />
             </div>
             <div>
-              <label htmlFor="room-code" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label
+                htmlFor="room-code"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
+              >
                 Project Code
               </label>
               <input
@@ -183,7 +195,10 @@ export function CreateRoomModal({ onClose, onCreated }: CreateRoomModalProps) {
 
           {keyMode === 'passphrase' && (
             <div>
-              <label htmlFor="room-passphrase" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label
+                htmlFor="room-passphrase"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
+              >
                 Room Encryption Passphrase
               </label>
               <input

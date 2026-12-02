@@ -92,17 +92,17 @@ export function AssetDashboard({
 
   const totalVaultBytes = useMemo(
     () => assets.reduce((sum, a) => sum + a.originalSize, 0),
-    [assets]
+    [assets],
   );
 
   const activeCallParticipants = useMemo(
     () => rooms.reduce((sum, r) => sum + r.activeParticipants, 0),
-    [rooms]
+    [rooms],
   );
 
   const unlockedCount = useMemo(
     () => rooms.filter((r) => Boolean(unlockedKeys[r.id])).length,
-    [rooms, unlockedKeys]
+    [rooms, unlockedKeys],
   );
 
   const filteredAssets = useMemo(() => {
@@ -151,7 +151,7 @@ export function AssetDashboard({
         setUploadStatus(
           fileList.length > 1
             ? `Encrypting ${i + 1}/${fileList.length}: ${file.name}`
-            : `Encrypting ${file.name}...`
+            : `Encrypting ${file.name}...`,
         );
 
         const plainBytes = new Uint8Array(await file.arrayBuffer());
@@ -254,7 +254,10 @@ export function AssetDashboard({
             </span>
           </div>
 
-          <nav aria-label="Workspace navigation" className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
+          <nav
+            aria-label="Workspace navigation"
+            className="p-3 flex lg:flex-col gap-1 overflow-x-auto"
+          >
             <button
               type="button"
               onClick={() => setActiveNav('overview')}
@@ -335,8 +338,8 @@ export function AssetDashboard({
                 {activeNav === 'overview'
                   ? 'Rooms & Project Assets'
                   : activeNav === 'assets'
-                  ? 'Encrypted Asset Vault'
-                  : 'Encryption Key Registry'}
+                    ? 'Encrypted Asset Vault'
+                    : 'Encryption Key Registry'}
               </span>
             </div>
           </div>
@@ -399,7 +402,10 @@ export function AssetDashboard({
           </section>
 
           {error && (
-            <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-4">
+            <div
+              role="alert"
+              className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-4"
+            >
               <span className="text-sm text-red-700">{error}</span>
               <button
                 type="button"
@@ -412,7 +418,10 @@ export function AssetDashboard({
           )}
 
           {actionError && (
-            <div role="alert" className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
+            <div
+              role="alert"
+              className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800"
+            >
               {actionError}
             </div>
           )}
@@ -422,11 +431,17 @@ export function AssetDashboard({
             <section aria-labelledby="rooms-heading" className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 id="rooms-heading" className="font-display text-lg font-semibold text-slate-900">
-                    {activeNav === 'security' ? 'Room Encryption Key Registry' : 'Active Collaboration Rooms'}
+                  <h2
+                    id="rooms-heading"
+                    className="font-display text-lg font-semibold text-slate-900"
+                  >
+                    {activeNav === 'security'
+                      ? 'Room Encryption Key Registry'
+                      : 'Active Collaboration Rooms'}
                   </h2>
                   <p className="text-sm text-slate-500">
-                    Join a live WebRTC video &amp; whiteboard session or verify room encryption fingerprints.
+                    Join a live WebRTC video &amp; whiteboard session or verify room encryption
+                    fingerprints.
                   </p>
                 </div>
               </div>
@@ -434,14 +449,18 @@ export function AssetDashboard({
               {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[1, 2].map((i) => (
-                    <div key={i} className="h-40 bg-white border border-slate-200 rounded-xl animate-pulse" />
+                    <div
+                      key={i}
+                      className="h-40 bg-white border border-slate-200 rounded-xl animate-pulse"
+                    />
                   ))}
                 </div>
               ) : rooms.length === 0 ? (
                 <div className="p-10 bg-white border border-slate-200 rounded-xl text-center">
                   <p className="text-sm font-medium text-slate-900">No collaboration rooms yet</p>
                   <p className="text-xs text-slate-500 mt-1 mb-4">
-                    Create an encrypted room to start a multi-user call, whiteboard session, and file vault.
+                    Create an encrypted room to start a multi-user call, whiteboard session, and
+                    file vault.
                   </p>
                   <button
                     type="button"
@@ -495,7 +514,9 @@ export function AssetDashboard({
                             type="button"
                             onClick={() => onOpenKeyVault(room)}
                             className={`flex items-center gap-1.5 text-xs font-medium cursor-pointer ${
-                              isUnlocked ? 'text-emerald-700' : 'text-amber-700 hover:text-amber-800'
+                              isUnlocked
+                                ? 'text-emerald-700'
+                                : 'text-amber-700 hover:text-amber-800'
                             }`}
                           >
                             {isUnlocked ? (
@@ -574,11 +595,15 @@ export function AssetDashboard({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 id="assets-heading" className="font-display text-lg font-semibold text-slate-900">
+                  <h2
+                    id="assets-heading"
+                    className="font-display text-lg font-semibold text-slate-900"
+                  >
                     Encrypted Project Assets
                   </h2>
                   <p className="text-sm text-slate-500">
-                    Upload or drop MP4, MP3, JPG, PNG, PDF, Word, PowerPoint, Excel, or archives (up to 100 MB).
+                    Upload or drop MP4, MP3, JPG, PNG, PDF, Word, PowerPoint, Excel, or archives (up
+                    to 100 MB).
                   </p>
                 </div>
 
@@ -622,7 +647,11 @@ export function AssetDashboard({
                     }}
                     className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    {uploading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
                     <span>{uploading ? 'Encrypting...' : 'Upload Encrypted File'}</span>
                   </button>
                 </div>
@@ -705,7 +734,9 @@ export function AssetDashboard({
                 ) : filteredAssets.length === 0 ? (
                   <div className="py-12 px-6 text-center">
                     <p className="text-sm font-medium text-slate-900">
-                      {assets.length === 0 ? 'No encrypted assets uploaded yet' : 'No assets match your filter'}
+                      {assets.length === 0
+                        ? 'No encrypted assets uploaded yet'
+                        : 'No assets match your filter'}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
                       {assets.length === 0

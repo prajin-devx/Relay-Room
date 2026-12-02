@@ -29,13 +29,7 @@ export interface EncryptedEnvelope {
 }
 
 export type AssetCategory =
-  | 'document'
-  | 'image'
-  | 'video'
-  | 'audio'
-  | 'design'
-  | 'archive'
-  | 'other';
+  'document' | 'image' | 'video' | 'audio' | 'design' | 'archive' | 'other';
 
 export interface EncryptedAssetRecord {
   id: string;
@@ -55,14 +49,7 @@ export interface EncryptedAssetRecord {
 }
 
 export type WhiteboardTool =
-  | 'pen'
-  | 'highlighter'
-  | 'line'
-  | 'arrow'
-  | 'rect'
-  | 'ellipse'
-  | 'text'
-  | 'eraser';
+  'pen' | 'highlighter' | 'line' | 'arrow' | 'rect' | 'ellipse' | 'text' | 'eraser';
 
 export interface Point {
   x: number;

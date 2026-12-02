@@ -79,7 +79,9 @@ export function WhiteboardPanel({
   const [tool, setTool] = useState<WhiteboardTool>('pen');
   const [color, setColor] = useState<string>('#4f46e5');
   const [strokeWidth, setStrokeWidth] = useState<number>(2);
-  const [boardState, setBoardState] = useState<WhiteboardState>(() => createInitialWhiteboardState());
+  const [boardState, setBoardState] = useState<WhiteboardState>(() =>
+    createInitialWhiteboardState(),
+  );
   const [draftElement, setDraftElement] = useState<WhiteboardElement | null>(null);
   const [pendingTextAnchor, setPendingTextAnchor] = useState<Point | null>(null);
   const [textInputValue, setTextInputValue] = useState('');
@@ -247,12 +249,12 @@ export function WhiteboardPanel({
         ctx.moveTo(end.x, end.y);
         ctx.lineTo(
           end.x - headLen * Math.cos(angle - Math.PI / 6),
-          end.y - headLen * Math.sin(angle - Math.PI / 6)
+          end.y - headLen * Math.sin(angle - Math.PI / 6),
         );
         ctx.moveTo(end.x, end.y);
         ctx.lineTo(
           end.x - headLen * Math.cos(angle + Math.PI / 6),
-          end.y - headLen * Math.sin(angle + Math.PI / 6)
+          end.y - headLen * Math.sin(angle + Math.PI / 6),
         );
         ctx.stroke();
       }
@@ -347,7 +349,7 @@ export function WhiteboardPanel({
     setSnapshotNotice({ text, tone });
     snapshotNoticeTimerRef.current = window.setTimeout(
       () => setSnapshotNotice(null),
-      tone === 'error' ? 6000 : 3000
+      tone === 'error' ? 6000 : 3000,
     );
   }
 
@@ -553,7 +555,7 @@ export function WhiteboardPanel({
     } catch (err) {
       showSnapshotNotice(
         err instanceof Error ? err.message : 'Failed to save whiteboard snapshot.',
-        'error'
+        'error',
       );
     } finally {
       setSavingSnapshot(false);
@@ -577,7 +579,11 @@ export function WhiteboardPanel({
     <div className="flex flex-col h-full bg-white border border-slate-200 rounded-xl overflow-hidden">
       {/* Toolbar */}
       <div className="px-3 py-2 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 flex-wrap" role="toolbar" aria-label="Whiteboard drawing tools">
+        <div
+          className="flex items-center gap-1 flex-wrap"
+          role="toolbar"
+          aria-label="Whiteboard drawing tools"
+        >
           {tools.map((item) => (
             <button
               key={item.id}
@@ -605,7 +611,9 @@ export function WhiteboardPanel({
                 aria-label={`Color ${swatch.label}`}
                 onClick={() => setColor(swatch.value)}
                 className={`w-5 h-5 rounded-full border transition-transform cursor-pointer ${
-                  color === swatch.value ? 'ring-2 ring-offset-1 ring-indigo-600 scale-110' : 'border-slate-300'
+                  color === swatch.value
+                    ? 'ring-2 ring-offset-1 ring-indigo-600 scale-110'
+                    : 'border-slate-300'
                 }`}
                 style={{ backgroundColor: swatch.value }}
               />
@@ -692,7 +700,8 @@ export function WhiteboardPanel({
           <div className="flex items-center gap-2 text-xs text-amber-900">
             <Lock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
             <span>
-              Room key required to draw or decrypt {undecryptableCount > 0 ? `${undecryptableCount} encrypted ` : ''}
+              Room key required to draw or decrypt{' '}
+              {undecryptableCount > 0 ? `${undecryptableCount} encrypted ` : ''}
               whiteboard items.
             </span>
           </div>

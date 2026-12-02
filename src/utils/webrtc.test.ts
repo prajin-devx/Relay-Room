@@ -33,6 +33,9 @@ test('selectPeerStreams falls back to latest live video stream if screenStreamId
 test('classifyDisplayMediaError produces clear actionable guidance per DOMException', () => {
   assert.match(classifyDisplayMediaError({ name: 'NotAllowedError' }), /permission was denied/i);
   assert.match(classifyDisplayMediaError({ name: 'AbortError' }), /cancelled/i);
-  assert.match(classifyDisplayMediaError({ name: 'NotReadableError' }), /screen-recording permissions/i);
+  assert.match(
+    classifyDisplayMediaError({ name: 'NotReadableError' }),
+    /screen-recording permissions/i,
+  );
   assert.match(classifyDisplayMediaError({ name: 'NotFoundError' }), /No screen/i);
 });

@@ -14,7 +14,10 @@ export function createInitialWhiteboardState(initial: WhiteboardElement[] = []):
   };
 }
 
-export function addWhiteboardElement(state: WhiteboardState, element: WhiteboardElement): WhiteboardState {
+export function addWhiteboardElement(
+  state: WhiteboardState,
+  element: WhiteboardElement,
+): WhiteboardState {
   if (state.elements.some((el) => el.id === element.id)) {
     return state;
   }
@@ -25,7 +28,10 @@ export function addWhiteboardElement(state: WhiteboardState, element: Whiteboard
   };
 }
 
-export function removeWhiteboardElement(state: WhiteboardState, elementId: string): WhiteboardState {
+export function removeWhiteboardElement(
+  state: WhiteboardState,
+  elementId: string,
+): WhiteboardState {
   if (!state.elements.some((el) => el.id === elementId)) {
     return state;
   }
@@ -79,15 +85,13 @@ export interface WhiteboardElementDiff {
  */
 export function diffWhiteboardElements(
   current: readonly WhiteboardElement[],
-  next: readonly WhiteboardElement[]
+  next: readonly WhiteboardElement[],
 ): WhiteboardElementDiff {
   const currentIds = new Set(current.map((element) => element.id));
   const nextIds = new Set(next.map((element) => element.id));
   return {
     added: next.filter((element) => !currentIds.has(element.id)),
-    removedIds: current
-      .filter((element) => !nextIds.has(element.id))
-      .map((element) => element.id),
+    removedIds: current.filter((element) => !nextIds.has(element.id)).map((element) => element.id),
   };
 }
 
@@ -146,7 +150,11 @@ export function hitTestElement(element: WhiteboardElement, point: Point, toleran
   return false;
 }
 
-export function findHitElementId(elements: WhiteboardElement[], point: Point, tolerance = 12): string | null {
+export function findHitElementId(
+  elements: WhiteboardElement[],
+  point: Point,
+  tolerance = 12,
+): string | null {
   for (let i = elements.length - 1; i >= 0; i--) {
     if (hitTestElement(elements[i], point, tolerance)) {
       return elements[i].id;

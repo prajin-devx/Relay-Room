@@ -34,7 +34,13 @@ function makeElement(id: string, overrides: Partial<WhiteboardElement> = {}): Wh
 test('whiteboard state handles idempotent adds, undo, redo, and clear', () => {
   let state = createInitialWhiteboardState();
   const el1 = makeElement('el-1');
-  const el2 = makeElement('el-2', { tool: 'rect', points: [{ x: 20, y: 20 }, { x: 80, y: 80 }] });
+  const el2 = makeElement('el-2', {
+    tool: 'rect',
+    points: [
+      { x: 20, y: 20 },
+      { x: 80, y: 80 },
+    ],
+  });
 
   state = addWhiteboardElement(state, el1);
   // Duplicate ID must be ignored (idempotency on reconnect)

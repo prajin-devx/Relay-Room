@@ -9,11 +9,7 @@ import {
   setUnauthorizedHandler,
 } from './services/api';
 import { createRelaySocket } from './services/socket';
-import {
-  clearStoredRoomKeys,
-  persistRoomKey,
-  restoreRoomKeyEntry,
-} from './services/roomKeyStore';
+import { clearStoredRoomKeys, persistRoomKey, restoreRoomKeyEntry } from './services/roomKeyStore';
 import {
   computeKeyFingerprint,
   deriveRoomKeyFromPassphrase,
@@ -62,9 +58,7 @@ export default function App() {
       for (const room of fetchedRooms) {
         const restored = await restoreRoomKeyEntry(room.id, room.keyFingerprintHint);
         if (restored) {
-          setUnlockedKeys((prev) =>
-            prev[room.id] ? prev : { ...prev, [room.id]: restored }
-          );
+          setUnlockedKeys((prev) => (prev[room.id] ? prev : { ...prev, [room.id]: restored }));
         }
       }
 
@@ -99,7 +93,7 @@ export default function App() {
             const fp = await computeKeyFingerprint(k);
             if (fp === r.keyFingerprintHint) {
               setUnlockedKeys((prev) =>
-                prev[r.id] ? prev : { ...prev, [r.id]: { key: k, fingerprint: fp } }
+                prev[r.id] ? prev : { ...prev, [r.id]: { key: k, fingerprint: fp } },
               );
             }
           } catch {
@@ -189,10 +183,8 @@ export default function App() {
     socket.on(
       'workspace:roster-updated',
       ({ roomId, activeParticipants }: { roomId: string; activeParticipants: number }) => {
-        setRooms((prev) =>
-          prev.map((r) => (r.id === roomId ? { ...r, activeParticipants } : r))
-        );
-      }
+        setRooms((prev) => prev.map((r) => (r.id === roomId ? { ...r, activeParticipants } : r)));
+      },
     );
 
     socket.on('workspace:asset-added', (asset: EncryptedAssetRecord) => {
@@ -237,7 +229,7 @@ export default function App() {
         ...r,
         assetCount: assets.filter((a) => a.roomId === r.id).length,
       })),
-    [rooms, assets]
+    [rooms, assets],
   );
 
   if (!user) {

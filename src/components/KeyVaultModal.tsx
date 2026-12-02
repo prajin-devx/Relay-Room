@@ -50,7 +50,7 @@ export function KeyVaultModal({
       const fp = await computeKeyFingerprint(derivedKey);
       if (fp !== room.keyFingerprintHint) {
         throw new Error(
-          `Key fingerprint mismatch (${fp.slice(0, 9)}... vs expected ${room.keyFingerprintHint.slice(0, 9)}...).`
+          `Key fingerprint mismatch (${fp.slice(0, 9)}... vs expected ${room.keyFingerprintHint.slice(0, 9)}...).`,
         );
       }
 
@@ -91,7 +91,10 @@ export function KeyVaultModal({
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            <h2 id="key-vault-title" className="font-display text-base font-semibold text-slate-900">
+            <h2
+              id="key-vault-title"
+              className="font-display text-base font-semibold text-slate-900"
+            >
               Room Encryption Key
             </h2>
           </div>
@@ -117,12 +120,16 @@ export function KeyVaultModal({
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-500">SHA-256 Fingerprint</span>
-              <span className="font-mono tabular-nums text-slate-900">{room.keyFingerprintHint}</span>
+              <span className="font-mono tabular-nums text-slate-900">
+                {room.keyFingerprintHint}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-500">Status</span>
               <span className={`font-medium ${isUnlocked ? 'text-emerald-700' : 'text-amber-700'}`}>
-                {isUnlocked ? `Unlocked (${activeFingerprint?.slice(0, 9)}...)` : 'Locked — Key Required'}
+                {isUnlocked
+                  ? `Unlocked (${activeFingerprint?.slice(0, 9)}...)`
+                  : 'Locked — Key Required'}
               </span>
             </div>
           </div>
@@ -148,13 +155,19 @@ export function KeyVaultModal({
           {!isUnlocked && (
             <form onSubmit={handleSubmit} className="space-y-3">
               {error && (
-                <div role="alert" className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <div
+                  role="alert"
+                  className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"
+                >
                   {error}
                 </div>
               )}
 
               <div>
-                <label htmlFor="vault-secret" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="vault-secret"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
                   {room.keyMode === 'generated'
                     ? 'Paste Invite Link or 256-bit Room Key'
                     : 'Enter Room Passphrase'}
@@ -167,7 +180,9 @@ export function KeyVaultModal({
                     value={secretInput}
                     onChange={(e) => setSecretInput(e.target.value)}
                     placeholder={
-                      room.keyMode === 'generated' ? 'Paste invite URL or #key= token' : 'Enter room passphrase'
+                      room.keyMode === 'generated'
+                        ? 'Paste invite URL or #key= token'
+                        : 'Enter room passphrase'
                     }
                     className="w-full px-3 py-2 pl-9 text-sm font-mono text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />

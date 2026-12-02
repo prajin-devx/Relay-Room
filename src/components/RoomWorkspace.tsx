@@ -30,11 +30,7 @@ import {
   Archive,
   X,
 } from 'lucide-react';
-import {
-  deleteAsset,
-  getAuthToken,
-  uploadEncryptedAsset,
-} from '../services/api';
+import { deleteAsset, getAuthToken, uploadEncryptedAsset } from '../services/api';
 import { createRelaySocket } from '../services/socket';
 import {
   computeSha256Hex,
@@ -46,11 +42,7 @@ import {
   formatBytes,
   resolveMimeType,
 } from '../utils/crypto';
-import {
-  classifyDisplayMediaError,
-  describeMediaStream,
-  selectPeerStreams,
-} from '../utils/webrtc';
+import { classifyDisplayMediaError, describeMediaStream, selectPeerStreams } from '../utils/webrtc';
 import type {
   AssetCategory,
   ChatAttachmentRef,
@@ -131,8 +123,12 @@ export function RoomWorkspace({
 
   const socketRef = useRef<Socket | null>(null);
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
-  const cameraSendersRef = useRef<Map<string, { audio?: RTCRtpSender; video?: RTCRtpSender }>>(new Map());
-  const screenSendersRef = useRef<Map<string, { video?: RTCRtpSender; audio?: RTCRtpSender }>>(new Map());
+  const cameraSendersRef = useRef<Map<string, { audio?: RTCRtpSender; video?: RTCRtpSender }>>(
+    new Map(),
+  );
+  const screenSendersRef = useRef<Map<string, { video?: RTCRtpSender; audio?: RTCRtpSender }>>(
+    new Map(),
+  );
   const makingOfferRef = useRef<Map<string, boolean>>(new Map());
   const pendingNegotiationRef = useRef<Map<string, boolean>>(new Map());
   const pendingIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
@@ -230,7 +226,9 @@ export function RoomWorkspace({
       socketRef.current?.emit('media:state', { audioEnabled: true, videoEnabled: true });
       await refreshDevices();
     } catch {
-      setMediaNotice('Camera/mic unavailable or blocked — joined in audio-free collaboration mode.');
+      setMediaNotice(
+        'Camera/mic unavailable or blocked — joined in audio-free collaboration mode.',
+      );
     }
   }
 
@@ -240,7 +238,8 @@ export function RoomWorkspace({
 
     async function initMedia() {
       if (!navigator.mediaDevices?.getUserMedia) {
-        if (active) setMediaNotice('Camera/microphone API unavailable — joined in collaboration mode.');
+        if (active)
+          setMediaNotice('Camera/microphone API unavailable — joined in collaboration mode.');
         return;
       }
       try {
@@ -256,7 +255,9 @@ export function RoomWorkspace({
         await refreshDevices();
       } catch {
         if (active) {
-          setMediaNotice('Camera/mic unavailable or blocked — joined in audio-free collaboration mode.');
+          setMediaNotice(
+            'Camera/mic unavailable or blocked — joined in audio-free collaboration mode.',
+          );
         }
       }
     }
@@ -292,7 +293,7 @@ export function RoomWorkspace({
         try {
           const decoded = await decryptJson<{ text: string; attachment?: ChatAttachmentRef }>(
             roomKey,
-            msg.encryptedPayload
+            msg.encryptedPayload,
           );
           results.push({
             id: msg.id,
@@ -415,7 +416,7 @@ export function RoomWorkspace({
           setRemoteStreams((prev) => ({
             ...prev,
             [targetSocketId]: (prev[targetSocketId] || []).filter((s) =>
-              s.getTracks().some((t) => t.readyState === 'live')
+              s.getTracks().some((t) => t.readyState === 'live'),
             ),
           }));
         };
@@ -472,7 +473,7 @@ export function RoomWorkspace({
         for (const peer of payload.existingPeers) {
           getOrCreatePeer(peer.socketId);
         }
-      }
+      },
     );
 
     socket.on('room:participant-joined', (participant: RoomParticipant) => {
@@ -532,19 +533,15 @@ export function RoomWorkspace({
                   screenSharing: state.screenSharing,
                   screenStreamId: state.screenStreamId ?? null,
                 }
-              : p
-          )
+              : p,
+          ),
         );
-      }
+      },
     );
 
     socket.on(
       'screen:frame',
-      async (payload: {
-        socketId: string;
-        iv: string;
-        ciphertext: ArrayBuffer | Uint8Array;
-      }) => {
+      async (payload: { socketId: string; iv: string; ciphertext: ArrayBuffer | Uint8Array }) => {
         const key = roomKeyRef.current;
         if (!key || !payload?.iv || !payload?.ciphertext) return;
         try {
@@ -568,53 +565,65 @@ export function RoomWorkspace({
         } catch {
           // Ignore frame if room key does not match
         }
-      }
+      },
     );
 
-    socket.on('webrtc:offer', async ({ fromSocketId, sdp }: { fromSocketId: string; sdp: RTCSessionDescriptionInit }) => {
-      const pc = getOrCreatePeer(fromSocketId);
-      const polite = (selfSocketIdRef.current || '') < fromSocketId;
-      const makingOffer = makingOfferRef.current.get(fromSocketId) || false;
-      const offerCollision = makingOffer || pc.signalingState !== 'stable';
+    socket.on(
+      'webrtc:offer',
+      async ({ fromSocketId, sdp }: { fromSocketId: string; sdp: RTCSessionDescriptionInit }) => {
+        const pc = getOrCreatePeer(fromSocketId);
+        const polite = (selfSocketIdRef.current || '') < fromSocketId;
+        const makingOffer = makingOfferRef.current.get(fromSocketId) || false;
+        const offerCollision = makingOffer || pc.signalingState !== 'stable';
 
-      if (!polite && offerCollision) {
-        return;
-      }
-
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-        await flushPendingIce(fromSocketId, pc);
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        socket.emit('webrtc:answer', {
-          targetSocketId: fromSocketId,
-          sdp: pc.localDescription,
-        });
-        if (pendingNegotiationRef.current.get(fromSocketId)) {
-          void negotiateWithPeer(fromSocketId, pc);
+        if (!polite && offerCollision) {
+          return;
         }
-      } catch {
-        // Ignore transient SDP error
-      }
-    });
 
-    socket.on('webrtc:answer', async ({ fromSocketId, sdp }: { fromSocketId: string; sdp: RTCSessionDescriptionInit }) => {
-      const pc = peerConnectionsRef.current.get(fromSocketId);
-      if (!pc) return;
-      try {
-        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-        await flushPendingIce(fromSocketId, pc);
-        if (pendingNegotiationRef.current.get(fromSocketId)) {
-          void negotiateWithPeer(fromSocketId, pc);
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+          await flushPendingIce(fromSocketId, pc);
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          socket.emit('webrtc:answer', {
+            targetSocketId: fromSocketId,
+            sdp: pc.localDescription,
+          });
+          if (pendingNegotiationRef.current.get(fromSocketId)) {
+            void negotiateWithPeer(fromSocketId, pc);
+          }
+        } catch {
+          // Ignore transient SDP error
         }
-      } catch {
-        // Ignore transient SDP error
-      }
-    });
+      },
+    );
+
+    socket.on(
+      'webrtc:answer',
+      async ({ fromSocketId, sdp }: { fromSocketId: string; sdp: RTCSessionDescriptionInit }) => {
+        const pc = peerConnectionsRef.current.get(fromSocketId);
+        if (!pc) return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+          await flushPendingIce(fromSocketId, pc);
+          if (pendingNegotiationRef.current.get(fromSocketId)) {
+            void negotiateWithPeer(fromSocketId, pc);
+          }
+        } catch {
+          // Ignore transient SDP error
+        }
+      },
+    );
 
     socket.on(
       'webrtc:ice-candidate',
-      async ({ fromSocketId, candidate }: { fromSocketId: string; candidate: RTCIceCandidateInit }) => {
+      async ({
+        fromSocketId,
+        candidate,
+      }: {
+        fromSocketId: string;
+        candidate: RTCIceCandidateInit;
+      }) => {
         const pc = getOrCreatePeer(fromSocketId);
         if (!pc.remoteDescription) {
           const queue = pendingIceRef.current.get(fromSocketId) || [];
@@ -627,7 +636,7 @@ export function RoomWorkspace({
         } catch {
           // Ignore ICE timing error
         }
-      }
+      },
     );
 
     socket.on('whiteboard:op', (op: WhiteboardOpEnvelope) => {
@@ -697,7 +706,7 @@ export function RoomWorkspace({
       if (peers.length === 0) return;
 
       const needsFallback = peers.some(
-        (pc) => pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed'
+        (pc) => pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed',
       );
       if (!needsFallback) return;
 
@@ -714,7 +723,7 @@ export function RoomWorkspace({
 
       ctx.drawImage(videoEl, 0, 0, targetW, targetH);
       const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.65)
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.65),
       );
       if (!blob || cancelled) return;
 
@@ -916,7 +925,7 @@ export function RoomWorkspace({
         setUploadProgressText(
           fileArray.length > 1
             ? `Encrypting ${i + 1}/${fileArray.length}: ${file.name}`
-            : `Encrypting ${file.name}...`
+            : `Encrypting ${file.name}...`,
         );
 
         const rawBuffer = await file.arrayBuffer();
@@ -1035,11 +1044,14 @@ export function RoomWorkspace({
 
   const remoteParticipants = useMemo(
     () => participants.filter((p) => p.socketId !== selfSocketId),
-    [participants, selfSocketId]
+    [participants, selfSocketId],
   );
 
   const remoteStreamsByPeer = useMemo(() => {
-    const map: Record<string, { cameraStream: MediaStream | null; screenStream: MediaStream | null }> = {};
+    const map: Record<
+      string,
+      { cameraStream: MediaStream | null; screenStream: MediaStream | null }
+    > = {};
     for (const peer of remoteParticipants) {
       const peerStreams = remoteStreams[peer.socketId] || [];
       const described = peerStreams.map((s) => ({
@@ -1065,7 +1077,7 @@ export function RoomWorkspace({
       };
     }
     const remoteSharer = remoteParticipants.find(
-      (p) => p.screenSharing && remoteStreamsByPeer[p.socketId]?.screenStream
+      (p) => p.screenSharing && remoteStreamsByPeer[p.socketId]?.screenStream,
     );
     if (remoteSharer) {
       return {
@@ -1085,7 +1097,14 @@ export function RoomWorkspace({
       };
     }
     return null;
-  }, [screenSharing, screenStream, selfSocketId, user.name, remoteParticipants, remoteStreamsByPeer]);
+  }, [
+    screenSharing,
+    screenStream,
+    selfSocketId,
+    user.name,
+    remoteParticipants,
+    remoteStreamsByPeer,
+  ]);
 
   const pinnedParticipant = useMemo(() => {
     if (!pinnedSocketId || pinnedSocketId === 'local') return null;
@@ -1118,7 +1137,9 @@ export function RoomWorkspace({
               <span>{socketConnected ? 'Connected' : 'Connecting...'}</span>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">{Math.max(1, participants.length)} in room</span>
-              <span className="hidden sm:inline" aria-hidden="true">·</span>
+              <span className="hidden sm:inline" aria-hidden="true">
+                ·
+              </span>
               <span className="hidden sm:inline font-mono tabular-nums">
                 {keyFingerprint ? `Key ${keyFingerprint.slice(0, 9)}` : 'Key Locked'}
               </span>
@@ -1132,7 +1153,9 @@ export function RoomWorkspace({
               type="button"
               onClick={() => setStageMode('split')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
-                stageMode === 'split' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+                stageMode === 'split'
+                  ? 'bg-slate-700 text-white'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Split View
@@ -1141,7 +1164,9 @@ export function RoomWorkspace({
               type="button"
               onClick={() => setStageMode('video')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
-                stageMode === 'video' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+                stageMode === 'video'
+                  ? 'bg-slate-700 text-white'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Video Focus
@@ -1150,7 +1175,9 @@ export function RoomWorkspace({
               type="button"
               onClick={() => setStageMode('whiteboard')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
-                stageMode === 'whiteboard' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+                stageMode === 'whiteboard'
+                  ? 'bg-slate-700 text-white'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Whiteboard Focus
@@ -1178,7 +1205,9 @@ export function RoomWorkspace({
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => void startLocalMedia(selectedAudioId || undefined, selectedVideoId || undefined)}
+              onClick={() =>
+                void startLocalMedia(selectedAudioId || undefined, selectedVideoId || undefined)
+              }
               className="text-indigo-300 hover:text-indigo-200 underline cursor-pointer"
             >
               Retry Devices
@@ -1233,9 +1262,7 @@ export function RoomWorkspace({
                 videoEnabled={true}
                 screenSharing={true}
                 isExpanded={stageMode === 'video'}
-                onToggleExpand={() =>
-                  setStageMode((m) => (m === 'video' ? 'split' : 'video'))
-                }
+                onToggleExpand={() => setStageMode((m) => (m === 'video' ? 'split' : 'video'))}
                 onStopScreenShare={
                   activeScreenSharer.isLocal ? () => void stopScreenShare() : undefined
                 }
@@ -1264,8 +1291,8 @@ export function RoomWorkspace({
                 remoteParticipants.length === 0
                   ? 'grid-cols-1 sm:grid-cols-2'
                   : remoteParticipants.length === 1
-                  ? 'grid-cols-1 sm:grid-cols-2'
-                  : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+                    ? 'grid-cols-1 sm:grid-cols-2'
+                    : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
               }`}
             >
               <VideoTile
@@ -1284,13 +1311,15 @@ export function RoomWorkspace({
               {remoteParticipants.length === 0 && (
                 <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between min-h-[150px]">
                   <div>
-                    <div className="text-xs font-medium text-indigo-300">Ready for Collaborators</div>
+                    <div className="text-xs font-medium text-indigo-300">
+                      Ready for Collaborators
+                    </div>
                     <h2 className="font-display text-sm font-semibold text-white mt-1">
                       Waiting for peers to join {room.projectCode}
                     </h2>
                     <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                      Share your room invite or key fingerprint so teammates can join the WebRTC mesh and
-                      draw on the encrypted whiteboard together.
+                      Share your room invite or key fingerprint so teammates can join the WebRTC
+                      mesh and draw on the encrypted whiteboard together.
                     </p>
                   </div>
                   <div className="pt-3 flex items-center gap-2">
@@ -1365,10 +1394,29 @@ export function RoomWorkspace({
         >
           <div className="px-3 py-2 border-b border-slate-800 flex items-center gap-1 overflow-x-auto">
             {[
-              { id: 'files' as SideTab, label: 'Files', icon: <FolderLock className="w-3.5 h-3.5" />, count: assets.length },
-              { id: 'chat' as SideTab, label: 'Chat', icon: <MessageSquare className="w-3.5 h-3.5" />, count: encryptedMessages.length },
-              { id: 'people' as SideTab, label: 'People', icon: <Users className="w-3.5 h-3.5" />, count: Math.max(1, participants.length) },
-              { id: 'whiteboard' as SideTab, label: 'Board', icon: <PenTool className="w-3.5 h-3.5" /> },
+              {
+                id: 'files' as SideTab,
+                label: 'Files',
+                icon: <FolderLock className="w-3.5 h-3.5" />,
+                count: assets.length,
+              },
+              {
+                id: 'chat' as SideTab,
+                label: 'Chat',
+                icon: <MessageSquare className="w-3.5 h-3.5" />,
+                count: encryptedMessages.length,
+              },
+              {
+                id: 'people' as SideTab,
+                label: 'People',
+                icon: <Users className="w-3.5 h-3.5" />,
+                count: Math.max(1, participants.length),
+              },
+              {
+                id: 'whiteboard' as SideTab,
+                label: 'Board',
+                icon: <PenTool className="w-3.5 h-3.5" />,
+              },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1433,7 +1481,11 @@ export function RoomWorkspace({
                     }}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    {uploading ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
                     <span>{uploading ? 'Encrypting...' : 'Share File'}</span>
                   </button>
                 </div>
@@ -1445,16 +1497,22 @@ export function RoomWorkspace({
                 )}
 
                 {assetError && (
-                  <div role="alert" className="p-2.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">
+                  <div
+                    role="alert"
+                    className="p-2.5 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200"
+                  >
                     {assetError}
                   </div>
                 )}
 
                 {assets.length === 0 ? (
                   <div className="py-10 px-4 border border-dashed border-slate-700 rounded-lg text-center">
-                    <p className="text-sm font-medium text-slate-200">Drop any file here to share</p>
+                    <p className="text-sm font-medium text-slate-200">
+                      Drop any file here to share
+                    </p>
                     <p className="text-xs text-slate-400 mt-1">
-                      Supports MP4, MP3, JPG, PNG, PDF, Word, PowerPoint, Excel, and archives up to 100 MB.
+                      Supports MP4, MP3, JPG, PNG, PDF, Word, PowerPoint, Excel, and archives up to
+                      100 MB.
                     </p>
                   </div>
                 ) : (
@@ -1464,7 +1522,9 @@ export function RoomWorkspace({
                         <div className="flex items-center gap-2.5 min-w-0">
                           {renderCategoryIcon(asset.category)}
                           <div className="min-w-0">
-                            <div className="text-xs font-medium text-white truncate">{asset.fileName}</div>
+                            <div className="text-xs font-medium text-white truncate">
+                              {asset.fileName}
+                            </div>
                             <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5 tabular-nums">
                               <span>{formatBytes(asset.originalSize)}</span>
                               <span aria-hidden="true">·</span>
@@ -1506,7 +1566,8 @@ export function RoomWorkspace({
                     <div className="py-10 px-4 border border-slate-800 rounded-lg text-center">
                       <p className="text-sm font-medium text-slate-200">Encrypted room chat</p>
                       <p className="text-xs text-slate-400 mt-1">
-                        Send encrypted messages or attach MP4, MP3, images, PDFs, Word, or PPT files.
+                        Send encrypted messages or attach MP4, MP3, images, PDFs, Word, or PPT
+                        files.
                       </p>
                     </div>
                   ) : (
@@ -1515,7 +1576,10 @@ export function RoomWorkspace({
                         ? assets.find((a) => a.id === msg.attachment!.assetId)
                         : undefined;
                       return (
-                        <div key={msg.id} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2">
+                        <div
+                          key={msg.id}
+                          className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2"
+                        >
                           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
                             <span className="font-medium text-slate-200">{msg.authorName}</span>
                             <span className="tabular-nums">
@@ -1559,7 +1623,9 @@ export function RoomWorkspace({
                                   </div>
                                 </div>
                               </div>
-                              {linkedAsset && <Eye className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                              {linkedAsset && (
+                                <Eye className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                              )}
                             </button>
                           )}
                         </div>
@@ -1613,7 +1679,9 @@ export function RoomWorkspace({
                         setChatInput(e.target.value);
                         if (chatError) setChatError(null);
                       }}
-                      placeholder={roomKey ? 'Send encrypted message...' : 'Unlock room key to message...'}
+                      placeholder={
+                        roomKey ? 'Send encrypted message...' : 'Unlock room key to message...'
+                      }
                       className="flex-1 px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
                     />
                     <button
@@ -1625,7 +1693,10 @@ export function RoomWorkspace({
                     </button>
                   </form>
                   {chatError && (
-                    <div role="alert" className="px-2.5 py-2 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200">
+                    <div
+                      role="alert"
+                      className="px-2.5 py-2 rounded-lg bg-red-950/60 border border-red-800 text-xs text-red-200"
+                    >
                       {chatError}
                     </div>
                   )}
@@ -1782,7 +1853,10 @@ export function RoomWorkspace({
             </div>
             <div className="p-5 space-y-4">
               <div>
-                <label htmlFor="audio-device-select" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="audio-device-select"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
                   Microphone
                 </label>
                 <select
@@ -1803,7 +1877,10 @@ export function RoomWorkspace({
                 </select>
               </div>
               <div>
-                <label htmlFor="video-device-select" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="video-device-select"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
                   Camera
                 </label>
                 <select
@@ -1834,7 +1911,10 @@ export function RoomWorkspace({
                 <button
                   type="button"
                   onClick={() => {
-                    void startLocalMedia(selectedAudioId || undefined, selectedVideoId || undefined);
+                    void startLocalMedia(
+                      selectedAudioId || undefined,
+                      selectedVideoId || undefined,
+                    );
                     setShowDeviceModal(false);
                   }}
                   className="px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer"

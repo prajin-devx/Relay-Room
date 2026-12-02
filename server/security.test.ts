@@ -29,10 +29,13 @@ test('sliding window rate limiter blocks after maxAttempts and resets after wind
 test('isValidEncryptedEnvelope enforces string IV and bounded ciphertext length', () => {
   assert.equal(
     isValidEncryptedEnvelope({ iv: 'abcdefgh1234', ciphertext: 'cipherpayload1234' }),
-    true
+    true,
   );
   assert.equal(isValidEncryptedEnvelope({ iv: 'short', ciphertext: 'cipherpayload1234' }), false);
-  assert.equal(isValidEncryptedEnvelope({ iv: 'abcdefgh1234', ciphertext: 'x'.repeat(500) }, 100), false);
+  assert.equal(
+    isValidEncryptedEnvelope({ iv: 'abcdefgh1234', ciphertext: 'x'.repeat(500) }, 100),
+    false,
+  );
   assert.equal(isValidEncryptedEnvelope(null), false);
 });
 
@@ -43,7 +46,7 @@ test('isValidWhiteboardOpInput validates opType and encrypted payload shape', ()
       opType: 'add',
       encryptedPayload: { iv: 'iv12345678', ciphertext: 'ciphertext1234' },
     }),
-    true
+    true,
   );
   assert.equal(isValidWhiteboardOpInput({ id: 'rem-1', opType: 'remove', targetId: 'wb-1' }), true);
   assert.equal(isValidWhiteboardOpInput({ id: 'clr-1', opType: 'clear' }), true);

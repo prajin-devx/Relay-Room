@@ -22,7 +22,10 @@ test('generated 256-bit room key encrypts and decrypts binary payloads', async (
   const plaintext = new TextEncoder().encode('Confidential architecture diagram payload');
 
   const { ivBase64, ciphertext } = await encryptBytes(key, plaintext);
-  assert.notEqual(Buffer.from(ciphertext).toString('utf8'), 'Confidential architecture diagram payload');
+  assert.notEqual(
+    Buffer.from(ciphertext).toString('utf8'),
+    'Confidential architecture diagram payload',
+  );
 
   const decrypted = await decryptBytes(key, ivBase64, ciphertext);
   assert.deepEqual(decrypted, plaintext);
@@ -71,7 +74,7 @@ test('categorizeMimeType, resolveMimeType, and describeFileFormat support MP4, M
   assert.equal(categorizeMimeType('', 'proposal.docx'), 'document');
   assert.equal(
     resolveMimeType('', 'proposal.docx'),
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   );
   assert.equal(categorizeMimeType('', 'pitch_deck.pptx'), 'document');
   assert.equal(categorizeMimeType('', 'budget.xlsx'), 'document');

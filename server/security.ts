@@ -52,7 +52,7 @@ export function createSlidingWindowRateLimiter(options: RateLimiterOptions) {
 
 export function isValidEncryptedEnvelope(
   envelope: unknown,
-  maxCiphertextChars = 256_000
+  maxCiphertextChars = 256_000,
 ): envelope is { iv: string; ciphertext: string } {
   if (!envelope || typeof envelope !== 'object') return false;
   const candidate = envelope as { iv?: unknown; ciphertext?: unknown };
@@ -86,7 +86,11 @@ export function isValidWhiteboardOpInput(op: unknown): op is {
     return true;
   }
   if (candidate.opType === 'remove') {
-    return typeof candidate.targetId === 'string' && candidate.targetId.length > 0 && candidate.targetId.length <= 120;
+    return (
+      typeof candidate.targetId === 'string' &&
+      candidate.targetId.length > 0 &&
+      candidate.targetId.length <= 120
+    );
   }
   if (candidate.opType === 'add') {
     return isValidEncryptedEnvelope(candidate.encryptedPayload, 256_000);

@@ -139,7 +139,8 @@ export async function initializeStore(): Promise<void> {
     id: 'room-arch-402',
     name: 'Q4 Core Architecture Review',
     projectCode: 'ARCH-402',
-    description: 'WebRTC signaling mesh review, edge failover diagrams, and encrypted spec handoff.',
+    description:
+      'WebRTC signaling mesh review, edge failover diagrams, and encrypted spec handoff.',
     createdBy: alex.id,
     createdByName: alex.name,
     createdAt: now,
@@ -163,7 +164,7 @@ export async function initializeStore(): Promise<void> {
 
   const sampleDoc1 = Buffer.from(
     `# Q4 Core Architecture Notes\n\n- Signaling plane: Socket.io WebSocket transport with Bearer token handshake\n- Media plane: Direct WebRTC peer-to-peer DTLS-SRTP streams\n- Storage encryption: AES-256-GCM client-side envelopes before server persistence\n- Room Key Fingerprint: ${room1Fp}\n`,
-    'utf8'
+    'utf8',
   );
   const sha1 = await computeSha256Hex(sampleDoc1);
   const enc1 = await encryptBytes(room1Key, sampleDoc1);
@@ -178,15 +179,23 @@ export async function initializeStore(): Promise<void> {
         keyDerivation: 'PBKDF2-SHA256 (120,000 iterations)',
         verifiedBy: ['Alex Rivera', 'Maya Chen'],
         controls: [
-          { id: 'E2E-01', check: 'Client-side file encryption prior to upload', status: 'verified' },
-          { id: 'E2E-02', check: 'Whiteboard vector strokes encrypted in transit', status: 'verified' },
+          {
+            id: 'E2E-01',
+            check: 'Client-side file encryption prior to upload',
+            status: 'verified',
+          },
+          {
+            id: 'E2E-02',
+            check: 'Whiteboard vector strokes encrypted in transit',
+            status: 'verified',
+          },
           { id: 'E2E-03', check: 'WebRTC media protected by DTLS-SRTP', status: 'verified' },
         ],
       },
       null,
-      2
+      2,
     ),
-    'utf8'
+    'utf8',
   );
   const sha2 = await computeSha256Hex(sampleDoc2);
   const enc2 = await encryptBytes(room2Key, sampleDoc2);
@@ -449,7 +458,7 @@ export function getAssetById(assetId: string): EncryptedAssetRecord | undefined 
 
 export function saveEncryptedAsset(
   record: Omit<EncryptedAssetRecord, 'id' | 'uploadedAt'>,
-  ciphertextBytes: Buffer
+  ciphertextBytes: Buffer,
 ): EncryptedAssetRecord {
   const id = `ast-${crypto.randomBytes(6).toString('hex')}`;
   const fullRecord: EncryptedAssetRecord = {

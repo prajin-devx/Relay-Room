@@ -63,7 +63,9 @@ export function AssetPreviewModal({
         const computedSha = await computeSha256Hex(plaintext);
 
         if (computedSha !== asset.sha256Hex) {
-          throw new Error('Integrity check failed: decrypted SHA-256 digest does not match manifest.');
+          throw new Error(
+            'Integrity check failed: decrypted SHA-256 digest does not match manifest.',
+          );
         }
 
         const plainCopy = new Uint8Array(plaintext);
@@ -85,7 +87,10 @@ export function AssetPreviewModal({
           setMediaKind('video');
         } else if (effectiveMime.startsWith('audio/')) {
           setMediaKind('audio');
-        } else if (effectiveMime === 'application/pdf' || asset.fileName.toLowerCase().endsWith('.pdf')) {
+        } else if (
+          effectiveMime === 'application/pdf' ||
+          asset.fileName.toLowerCase().endsWith('.pdf')
+        ) {
           setMediaKind('pdf');
         } else if (
           effectiveMime.startsWith('text/') ||
@@ -127,7 +132,10 @@ export function AssetPreviewModal({
       <div className="w-full max-w-3xl bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="asset-preview-title" className="font-display text-base font-semibold text-slate-900 truncate">
+            <h2
+              id="asset-preview-title"
+              className="font-display text-base font-semibold text-slate-900 truncate"
+            >
               {asset.fileName}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-0.5">
@@ -154,7 +162,9 @@ export function AssetPreviewModal({
           {loading && (
             <div className="py-12 flex flex-col items-center justify-center text-slate-500 gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
-              <span className="text-sm">Decrypting AES-256-GCM payload and verifying SHA-256...</span>
+              <span className="text-sm">
+                Decrypting AES-256-GCM payload and verifying SHA-256...
+              </span>
             </div>
           )}
 
@@ -233,7 +243,9 @@ export function AssetPreviewModal({
                       <Music className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-slate-900 truncate">{asset.fileName}</div>
+                      <div className="text-sm font-medium text-slate-900 truncate">
+                        {asset.fileName}
+                      </div>
                       <div className="text-xs text-slate-500">{formatLabel}</div>
                     </div>
                   </div>
@@ -241,8 +253,8 @@ export function AssetPreviewModal({
                 </div>
               )}
 
-              {mediaKind === 'pdf' && (
-                typeof navigator !== 'undefined' && navigator.pdfViewerEnabled === true ? (
+              {mediaKind === 'pdf' &&
+                (typeof navigator !== 'undefined' && navigator.pdfViewerEnabled === true ? (
                   <object
                     data={decryptedBlobUrl}
                     type="application/pdf"
@@ -251,18 +263,24 @@ export function AssetPreviewModal({
                   >
                     <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
                       <FileText className="w-9 h-9 text-indigo-600 mb-2.5" />
-                      <p className="text-sm font-semibold text-slate-900">PDF Document decrypted &amp; verified</p>
+                      <p className="text-sm font-semibold text-slate-900">
+                        PDF Document decrypted &amp; verified
+                      </p>
                       <p className="text-xs text-slate-500 mt-1 max-w-md">
-                        Inline PDF preview is unavailable in this browser. Use Download Plaintext above to open {asset.fileName}.
+                        Inline PDF preview is unavailable in this browser. Use Download Plaintext
+                        above to open {asset.fileName}.
                       </p>
                     </div>
                   </object>
                 ) : (
                   <div className="py-10 border border-slate-200 rounded-lg flex flex-col items-center justify-center text-center px-6 bg-slate-50">
                     <FileText className="w-9 h-9 text-indigo-600 mb-2.5" />
-                    <p className="text-sm font-semibold text-slate-900">PDF Document decrypted &amp; verified</p>
+                    <p className="text-sm font-semibold text-slate-900">
+                      PDF Document decrypted &amp; verified
+                    </p>
                     <p className="text-xs text-slate-500 mt-1 max-w-md">
-                      {asset.fileName} passed AES-256-GCM decryption and SHA-256 verification. Click Download Plaintext above to open it locally.
+                      {asset.fileName} passed AES-256-GCM decryption and SHA-256 verification. Click
+                      Download Plaintext above to open it locally.
                     </p>
                     <div className="mt-4 grid grid-cols-2 gap-4 text-left text-xs border-t border-slate-200 pt-4 w-full max-w-sm">
                       <div>
@@ -279,8 +297,7 @@ export function AssetPreviewModal({
                       </div>
                     </div>
                   </div>
-                )
-              )}
+                ))}
 
               {textPreview !== null && (
                 <pre className="p-4 bg-slate-900 text-slate-100 rounded-lg text-xs font-mono overflow-x-auto leading-relaxed whitespace-pre-wrap max-h-[460px]">
@@ -291,10 +308,13 @@ export function AssetPreviewModal({
               {mediaKind === 'file' && textPreview === null && (
                 <div className="py-10 border border-slate-200 rounded-lg flex flex-col items-center justify-center text-center px-6 bg-slate-50">
                   <FileText className="w-9 h-9 text-indigo-600 mb-2.5" />
-                  <p className="text-sm font-semibold text-slate-900">{formatLabel} decrypted &amp; verified</p>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {formatLabel} decrypted &amp; verified
+                  </p>
                   <p className="text-xs text-slate-500 mt-1 max-w-md">
-                    Office documents (Word, PowerPoint, Excel) and archive bundles are decrypted cleanly
-                    in your browser. Click Download Plaintext above to open {asset.fileName} locally.
+                    Office documents (Word, PowerPoint, Excel) and archive bundles are decrypted
+                    cleanly in your browser. Click Download Plaintext above to open {asset.fileName}{' '}
+                    locally.
                   </p>
                   <div className="mt-4 grid grid-cols-2 gap-4 text-left text-xs border-t border-slate-200 pt-4 w-full max-w-sm">
                     <div>

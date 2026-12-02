@@ -40,7 +40,7 @@ export async function persistRoomKey(
   roomId: string,
   key: CryptoKey,
   fingerprint: string,
-  rawKey?: string
+  rawKey?: string,
 ): Promise<void> {
   const storage = getSessionStorage();
   if (!storage) return;
@@ -111,7 +111,7 @@ export function clearStoredRoomKeys(): void {
 
 export async function restoreRoomKeyEntry(
   roomId: string,
-  expectedFingerprint: string
+  expectedFingerprint: string,
 ): Promise<RestoredRoomKey | null> {
   const stored = readRoomKeyRecord(roomId);
   if (!stored) return null;

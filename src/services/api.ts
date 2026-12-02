@@ -63,7 +63,12 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
   });
 
   if (!res.ok) {
-    if (res.status === 401 && authToken && !url.startsWith('/api/auth/login') && !url.startsWith('/api/auth/register')) {
+    if (
+      res.status === 401 &&
+      authToken &&
+      !url.startsWith('/api/auth/login') &&
+      !url.startsWith('/api/auth/register')
+    ) {
       setAuthToken(null);
       unauthorizedHandler?.();
     }
@@ -80,7 +85,10 @@ async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T>
   return (await res.json()) as T;
 }
 
-export async function loginUser(email: string, password: string): Promise<{ token: string; user: UserProfile }> {
+export async function loginUser(
+  email: string,
+  password: string,
+): Promise<{ token: string; user: UserProfile }> {
   const data = await apiRequest<{ token: string; user: UserProfile }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
@@ -150,7 +158,7 @@ export async function uploadEncryptedAsset(
     iv: string;
     keyFingerprint: string;
     ciphertextBytes: Uint8Array;
-  }
+  },
 ): Promise<EncryptedAssetRecord> {
   const metaHeader = encodeURIComponent(
     JSON.stringify({
@@ -160,12 +168,12 @@ export async function uploadEncryptedAsset(
       sha256Hex: payload.sha256Hex,
       iv: payload.iv,
       keyFingerprint: payload.keyFingerprint,
-    })
+    }),
   );
 
   const bodySlice = payload.ciphertextBytes.buffer.slice(
     payload.ciphertextBytes.byteOffset,
-    payload.ciphertextBytes.byteOffset + payload.ciphertextBytes.byteLength
+    payload.ciphertextBytes.byteOffset + payload.ciphertextBytes.byteLength,
   ) as ArrayBuffer;
 
   const data = await apiRequest<{ asset: EncryptedAssetRecord }>(
@@ -177,7 +185,7 @@ export async function uploadEncryptedAsset(
         'X-Asset-Meta': metaHeader,
       },
       body: bodySlice,
-    }
+    },
   );
   return data.asset;
 }

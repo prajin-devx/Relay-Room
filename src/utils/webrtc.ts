@@ -16,7 +16,7 @@ export interface SelectedPeerStreams<T extends StreamDescriptor> {
 export function selectPeerStreams<T extends StreamDescriptor>(
   streams: readonly T[] | undefined,
   screenSharing: boolean,
-  screenStreamId?: string | null
+  screenStreamId?: string | null,
 ): SelectedPeerStreams<T> {
   if (!streams || streams.length === 0) {
     return { cameraStream: null, screenStream: null };
@@ -25,8 +25,7 @@ export function selectPeerStreams<T extends StreamDescriptor>(
   if (screenSharing) {
     let screenStream: T | null = null;
     if (screenStreamId) {
-      screenStream =
-        streams.find((s) => s.id === screenStreamId && s.hasLiveVideo) || null;
+      screenStream = streams.find((s) => s.id === screenStreamId && s.hasLiveVideo) || null;
     }
     if (!screenStream) {
       const videoStreams = streams.filter((s) => s.hasLiveVideo);
@@ -34,17 +33,14 @@ export function selectPeerStreams<T extends StreamDescriptor>(
     }
 
     const cameraStream =
-      streams.find(
-        (s) => s.id !== screenStream?.id && (s.hasLiveVideo || s.hasLiveAudio)
-      ) ||
+      streams.find((s) => s.id !== screenStream?.id && (s.hasLiveVideo || s.hasLiveAudio)) ||
       streams.find((s) => s.id !== screenStream?.id) ||
       null;
 
     return { cameraStream, screenStream };
   }
 
-  const cameraStream =
-    streams.find((s) => s.hasLiveVideo || s.hasLiveAudio) || streams[0] || null;
+  const cameraStream = streams.find((s) => s.hasLiveVideo || s.hasLiveAudio) || streams[0] || null;
 
   return { cameraStream, screenStream: null };
 }
