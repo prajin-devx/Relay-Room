@@ -1,14 +1,26 @@
 # RelayRoom
 
-An end-to-end encrypted (E2EE) collaboration workspace built with **React**, **TypeScript**, **Express**, **Socket.IO**, and **WebRTC**. RelayRoom combines secure real-time chat, collaborative whiteboarding, peer-to-peer media, and an encrypted asset vault into one deployed collaboration product.
+> An end-to-end encrypted (E2EE) collaboration workspace built with **React**, **TypeScript**, **Express**, **Socket.IO**, and **WebRTC**.
 
-**Live Demo:** [relayroom-five.vercel.app](https://relayroom-five.vercel.app)  
-**Backend API / Socket.IO:** [relayroom-production-265b06b3.up.railway.app](https://relayroom-production-265b06b3.up.railway.app)  
-**Repository:** [prajin-devx/Relay-Room](https://github.com/prajin-devx/Relay-Room)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?logo=vercel&logoColor=white)](https://relayroom-five.vercel.app)
+[![Backend](https://img.shields.io/badge/Backend-Railway-0B0D0E?logo=railway&logoColor=white)](https://relayroom-production-265b06b3.up.railway.app)
+[![E2EE](https://img.shields.io/badge/Security-E2EE%20AES--256--GCM-16a34a)](#security-notes)
+[![WebRTC](https://img.shields.io/badge/Media-WebRTC-333333?logo=webrtc&logoColor=white)](https://webrtc.org/)
+[![Socket.IO](https://img.shields.io/badge/Realtime-Socket.IO-010101?logo=socketdotio&logoColor=white)](https://socket.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](./LICENSE)
+
+RelayRoom combines secure real-time chat, collaborative whiteboarding, peer-to-peer media, and an encrypted asset vault into one deployed collaboration product.
+
+**Live Demo:** [relayroom-five.vercel.app](https://relayroom-five.vercel.app) · **Backend / Socket.IO:** [relayroom-production-265b06b3.up.railway.app](https://relayroom-production-265b06b3.up.railway.app) · **Repo:** [prajin-devx/Relay-Room](https://github.com/prajin-devx/Relay-Room)
 
 > **Demo accounts** (password: `DemoPass!2026`): `alex@relayroom.io`, `maya@relayroom.io`, `devon@relayroom.io`  
-> Seeded rooms: `ARCH-402`, `SEC-108` (passphrase: `relay-demo-key`)  
-> Quick autostart: append `?autostart=1` to the frontend URL.
+> Seeded rooms: `ARCH-402`, `SEC-108` (passphrase: `relay-demo-key`) · Quick start: append `?autostart=1`
+
+## Screenshots
+
+| Collaboration Workspace | Whiteboard / Collaboration |
+|---|---|
+| ![RelayRoom Workspace](docs/screenshots/workspace.jpg) | ![RelayRoom Whiteboard](docs/screenshots/whiteboard.jpg) |
 
 ## Highlights
 
@@ -133,6 +145,8 @@ npm start
 │   ├── App.tsx           # Main app shell and room flow
 │   └── main.tsx          # Frontend entry
 ├── server/               # Server-side helpers/modules
+├── docs/
+│   └── screenshots/      # README screenshots
 ├── server.ts             # Express + Socket.IO server
 ├── vercel.json           # Vercel rewrites/build config
 ├── .env.example
@@ -165,6 +179,9 @@ npm start
 
 **Shanmuga Prajin R**  
 Internship Project — Task 3 (RelayRoom)
+
+- GitHub: [@prajin-devx](https://github.com/prajin-devx)
+- Project: [RelayRoom](https://github.com/prajin-devx/Relay-Room)
 
 ## License
 
